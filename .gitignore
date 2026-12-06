@@ -1,0 +1,7 @@
+# גיבויי ילדים ונתונים אישיים – לא נכנסים ל-Git
+learntune-backup-*.json
+learntune-before-import-*.json
+*.local.json
+# קבצים זמניים
+tests/feasibility/out/
+.claude/settings.local.json
