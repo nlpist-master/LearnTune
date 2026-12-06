@@ -1,0 +1,236 @@
+/* LearnTune – base.css: משתנים, טיפוגרפיה, RTL, רכיבים בסיסיים, נגישות, הדפסה. גופנים: מערכת בלבד (בלי רשת). */
+
+:root {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --text: #1b2430;            /* על surface: ~15:1 */
+  --muted: #4a5565;           /* על bg: ~7:1 */
+  --primary: #1f5fbf;         /* טקסט לבן עליו: ~6:1 */
+  --primary-dark: #174a96;
+  --on-primary: #ffffff;
+  --danger: #b42318;          /* טקסט לבן עליו: ~6.5:1 */
+  --success-bg: #e3f6e8;
+  --success-text: #0f5a28;
+  --warn-bg: #fff4d6;
+  --warn-text: #5c3d00;
+  --error-bg: #fde8e6;
+  --error-text: #8a1a10;
+  --info-bg: #e7effb;
+  --info-text: #14325f;
+  --border: #d5dae4;          /* קישוט בלבד */
+  --control-border: #6b7587;  /* גבול של שדות: ≥3:1 */
+  --focus: #0b3a8f;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --gap: 1rem;
+  --tap: 48px;                /* מסך הורים */
+  --tap-kid: 56px;            /* אזור הילד (04 §6) */
+
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans Hebrew", sans-serif;
+  --font-emoji: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+}
+body.modal-open { overflow: hidden; }
+
+main { display: block; outline: none; }
+
+/* ---------- פריסה ---------- */
+.page { max-width: 62rem; margin: 0 auto; padding: 1.25rem 1rem 6rem; }
+@media (min-width: 48rem) { .page { padding: 2rem 1.5rem 6rem; } }
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 .6rem; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.15rem; }
+h1:focus { outline: none; }            /* מיקוד תוכני בעת מעבר מסך; לא רכיב אינטראקטיבי */
+p { margin: 0 0 .75rem; }
+
+.muted { color: var(--muted); }
+.strong { font-weight: 600; }
+.hint { color: var(--muted); font-size: .95rem; margin: .25rem 0 0; }
+
+.home-header { text-align: center; margin: .5rem 0 1.25rem; }
+.brand { font-size: 2.4rem; letter-spacing: .02em; color: var(--primary); }
+.tagline { font-size: 1.15rem; color: var(--muted); margin: 0; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.25rem;
+  margin-bottom: var(--gap);
+}
+
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); flex-wrap: wrap; margin: 1.5rem 0 .75rem; }
+.section-head h2 { margin: 0; }
+
+.child-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)); gap: var(--gap); }
+.child-head { display: flex; align-items: center; gap: .85rem; margin-bottom: .6rem; }
+.child-name { margin: 0; }
+.child-meta { margin: 0; font-size: .95rem; }
+.avatar { font-size: 2.6rem; line-height: 1; font-family: var(--font-emoji); }
+.child-progress-text { margin-bottom: .4rem; }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .85rem; align-items: center; }
+.back-bar { margin-bottom: .5rem; }
+.home-links { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: 1.5rem; }
+.empty { padding: 1rem 0; }
+
+/* ---------- כפתורים ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: var(--tap); min-width: var(--tap);
+  padding: .55rem 1.2rem;
+  font: inherit; font-weight: 600; line-height: 1.2;
+  text-decoration: none; text-align: center;
+  color: var(--primary);
+  background: var(--surface);
+  border: 2px solid var(--primary);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.btn:hover { background: var(--info-bg); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: .55; cursor: not-allowed; }
+.btn-primary { color: var(--on-primary); background: var(--primary); }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-danger { color: #fff; background: var(--danger); border-color: var(--danger); }
+.btn-danger:hover { background: #8f1c12; }
+.btn-danger-outline { color: var(--danger); border-color: var(--danger); }
+.btn-danger-outline:hover { background: var(--error-bg); }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-big, .kid .btn { min-height: var(--tap-kid); font-size: 1.15rem; padding: .7rem 1.5rem; }
+.btn-speak { font-size: 1.3rem; }
+.btn-icon { font-family: var(--font-emoji); }
+
+/* ---------- טפסים ---------- */
+.field, .field-group { margin: 0 0 1rem; padding: 0; border: 0; }
+.field label, legend { display: block; font-weight: 600; margin-bottom: .3rem; padding: 0; }
+input[type="text"], select {
+  width: 100%; min-height: var(--tap);
+  padding: .5rem .75rem;
+  font: inherit; color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--control-border);
+  border-radius: var(--radius-sm);
+}
+select { max-width: 24rem; }
+
+.opt { display: flex; gap: .65rem; align-items: flex-start; padding: .4rem .25rem; min-height: var(--tap); cursor: pointer; }
+.opt input { width: 1.4rem; height: 1.4rem; margin: .25rem 0 0; flex: none; accent-color: var(--primary); }
+.opt-text { display: flex; flex-direction: column; }
+.opt-label { font-weight: 600; }
+.opt-hint { color: var(--muted); font-size: .95rem; }
+.field-group.inline { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.field-group.inline legend { width: 100%; }
+
+.avatar-group { display: flex; flex-wrap: wrap; gap: .5rem; }
+.avatar-group legend { width: 100%; }
+.avatar-opt { position: relative; cursor: pointer; }
+.avatar-opt input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.avatar-tile {
+  display: flex; align-items: center; justify-content: center;
+  width: 3.4rem; height: 3.4rem; font-size: 2rem; font-family: var(--font-emoji);
+  background: var(--surface); border: 2px solid var(--control-border); border-radius: var(--radius-sm);
+}
+.avatar-opt input:checked + .avatar-tile { border-color: var(--primary); background: var(--info-bg); box-shadow: 0 0 0 3px var(--primary); }
+.avatar-opt input:focus-visible + .avatar-tile { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.form-error { color: var(--error-text); font-weight: 600; min-height: 1.4rem; margin: 0; }
+
+/* ---------- הודעות ---------- */
+.notice { padding: .8rem 1rem; border-radius: var(--radius-sm); margin: 0 0 var(--gap); border: 1px solid transparent; }
+.notice-info { background: var(--info-bg); color: var(--info-text); }
+.notice-success { background: var(--success-bg); color: var(--success-text); }
+.notice-warn { background: var(--warn-bg); color: var(--warn-text); border-color: #e6c46a; }
+.notice-error { background: var(--error-bg); color: var(--error-text); }
+.backup-banner, .index-rebuilt { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); flex-wrap: wrap; }
+
+/* ---------- התקדמות ---------- */
+.progress { height: .75rem; background: #dfe5f0; border-radius: 999px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width .3s ease; }
+
+/* ---------- חלון מודאלי ---------- */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 1rem; overflow-y: auto;
+  background: rgba(20, 28, 40, .55);
+}
+.modal {
+  width: 100%; max-width: 34rem; margin: 2vh auto;
+  background: var(--surface); border-radius: var(--radius); padding: 1.25rem 1.4rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .3);
+}
+.modal:focus { outline: none; }
+.modal-title { font-size: 1.35rem; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.import-list { margin: 0 0 1rem; padding-inline-start: 1.25rem; }
+
+/* ---------- הגדרות קול / אודות ---------- */
+.voice-list { margin: 0 0 .75rem; padding-inline-start: 1.25rem; }
+.test-result { min-height: 1.5rem; margin: .5rem 0 0; color: var(--muted); }
+.install { background: var(--warn-bg); color: var(--warn-text); padding: .8rem 1rem; border-radius: var(--radius-sm); }
+.install h3 { margin-bottom: .3rem; }
+.about-list { padding-inline-start: 1.25rem; }
+.about-list li { margin-bottom: .5rem; }
+
+/* ---------- מסך שגיאה ---------- */
+.error-screen h1 { color: var(--error-text); }
+.reset-box { margin-top: 1rem; padding: .8rem 1rem; border: 2px solid var(--error-text); border-radius: var(--radius-sm); }
+.reset-box[hidden] { display: none; }
+.tech { margin-top: 1rem; }
+.tech pre { white-space: pre-wrap; direction: ltr; text-align: left; background: #fff; border: 1px solid var(--border); padding: .6rem; border-radius: var(--radius-sm); font-size: .85rem; }
+
+/* ---------- פאנל debug ---------- */
+.debug-panel {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 90;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;
+  padding: .5rem 1rem; background: #fff4d6; color: #5c3d00; border-top: 3px solid #e6c46a;
+}
+.debug-panel .btn { min-height: 40px; padding: .25rem .8rem; font-size: .95rem; }
+
+/* ---------- נגישות ---------- */
+a, button, input, select, textarea, summary, [tabindex] { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.btn-primary:focus-visible, .btn-danger:focus-visible { outline-color: var(--focus); box-shadow: 0 0 0 2px #fff; }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- רספונסיבי (375–1280) ---------- */
+@media (max-width: 30rem) {
+  h1 { font-size: 1.6rem; }
+  .brand { font-size: 2rem; }
+  .btn-row .btn, .section-head .btn { flex: 1 1 100%; }
+  .backup-banner .btn, .index-rebuilt .btn { flex: 1 1 100%; }
+  .modal { padding: 1rem; }
+}
+
+/* ---------- הדפסה ---------- */
+@media print {
+  body { background: #fff; color: #000; font-size: 12pt; }
+  .btn, .btn-row, .debug-panel, .modal-overlay, .home-links, .back-bar, input[type="file"], .backup-banner, .index-rebuilt { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .card { border: 1px solid #999; break-inside: avoid; }
+  a { color: #000; text-decoration: none; }
+}

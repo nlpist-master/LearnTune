@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <!-- CSP לפי docs/feasibility.md (נבדק ב-file:// ב-Chrome וב-Edge): בלי רשת, בלי סקריפטים inline -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LearnTune</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+  <noscript>כדי להשתמש בכלי יש להפעיל JavaScript בדפדפן.</noscript>
+  <main id="app" tabindex="-1"></main>
+
+  <!-- סדר הטעינה לפי docs/04-contracts.md §1.1. קבצים שעוד לא קיימים לא נכללים. -->
+  <script src="js/core/util.js"></script>
+  <script src="js/data/config.js"></script>
+  <script src="js/data/texts.js"></script>
+  <script src="js/data/letters.js"></script>
+  <script src="js/data/vocab.js"></script>
+  <script src="js/data/rimes.js"></script>
+  <script src="js/data/pa.js"></script>
+  <script src="js/data/decoding.js"></script>
+  <script src="js/data/hebrew.js"></script>
+  <script src="js/data/listening.js"></script>
+  <script src="js/data/questionnaires.js"></script>
+  <script src="js/engine/stats.js"></script>
+  <script src="js/engine/confidence.js"></script>
+  <script src="js/core/storage.js"></script>
+  <script src="js/core/speech.js"></script>
+  <script src="js/core/router.js"></script>
+  <script src="js/ui/components.js"></script>
+  <script src="js/ui/home.js"></script>
+  <script src="js/ui/app.js"></script>
+</body>
+</html>

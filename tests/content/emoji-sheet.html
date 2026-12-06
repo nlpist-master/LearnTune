@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <!-- אותו CSP כמו index.html ו-docs/feasibility.md: בלי רשת ובלי סקריפטים inline. פתיחה: לחיצה כפולה על הקובץ (file://). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LearnTune – גיליון אימוג'י</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; margin: 16px; background: #fafafa; color: #222; }
+    h1 { font-size: 1.3rem; margin: 0 0 8px; }
+    h2 { font-size: 1.05rem; margin: 20px 0 8px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+    #summary { font-size: 1rem; margin: 6px 0; padding: 8px 12px; border-radius: 6px; background: #e8f5e9; }
+    #summary.bad { background: #ffebee; font-weight: 600; }
+    #note { font-size: .85rem; color: #555; margin: 4px 0 10px; }
+    .grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cell { width: 108px; padding: 6px 4px; text-align: center; background: #fff; border: 2px solid #ddd; border-radius: 8px; }
+    .cell.bad { border-color: #d32f2f; background: #fff5f5; }
+    .e { font-size: 40px; line-height: 1.2; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+    .l { font-size: .75rem; color: #444; word-break: break-word; direction: ltr; unicode-bidi: plaintext; }
+    .cps { font-size: .65rem; color: #999; direction: ltr; }
+  </style>
+</head>
+<body>
+  <h1>גיליון אימוג'י של התוכן</h1>
+  <div id="summary">טוען...</div>
+  <div id="note">הבדיקה האוטומטית (LT.util.dom.emojiSupported) היא היוריסטיקה. יש לעבור על הגיליון בעין ולוודא שכל אימוג'י צבעוני, ברור, ומתאים למילה שלצידו. מסגרת אדומה = לא מוצג בצבע במערכת הזו.</div>
+  <label><input type="checkbox" id="only-bad"> הצג רק לא נתמכים</label>
+  <div id="sheet"></div>
+
+  <script src="../../js/core/util.js"></script>
+  <script src="../../js/data/letters.js"></script>
+  <script src="../../js/data/vocab.js"></script>
+  <script src="../../js/data/rimes.js"></script>
+  <script src="../../js/data/pa.js"></script>
+  <script src="../../js/data/decoding.js"></script>
+  <script src="../../js/data/hebrew.js"></script>
+  <script src="../../js/data/listening.js"></script>
+  <script src="../../js/data/questionnaires.js"></script>
+  <script src="emoji-sheet.js"></script>
+</body>
+</html>

@@ -368,6 +368,14 @@ LT.storage.parseImport(text) → { ok: true, data, preview: { children: [{ id, n
 LT.storage.applyImport(data, mode: 'merge'|'replace') → SaveResult   // ה-UI מוריד קודם קובץ גיבוי (I-8)
 LT.storage.migrate(obj) → obj             // מעלה schemaVersion; גרסה גבוהה מהמוכרת → error 'version'
 SaveResult = { ok: true } | { ok: false, error: 'quota'|'verify'|'unavailable' }
+// נוספו ב-P1 (פירוט ביומן השינויים §12):
+LT.storage.exportRaw() → string      // JSON: { '<מפתח learntune:*>': '<מחרוזת גולמית>' }
+LT.storage.resetAll()                // מוחק את כל מפתחות learntune:*
+LT.storage.AVATARS                   // רשימת האווטארים המותרים
+// loadIndex עשוי להחזיר rebuilt:true (אינדקס שנבנה מחדש/ילדים יתומים שנוספו); רשומה עם nickBad:true = כינוי לא אמין
+// exportAll מחזיר גם unreadable (מזהים שלא נקראו; לא נכתב לקובץ)
+// כל קריאה וייבוא עוברים נרמול (normalizeChild/sanitizeEntries); ערכי enum מאומתים מול רשימות מותרות –
+// ערך enum חדש בשלבים הבאים חייב להתווסף לרשימה המותרת, אחרת יוחלף בברירת מחדל (N5)
 ```
 מיזוג: ילד שה-id שלו לא קיים נוסף; ילד עם אותו id מוחלף רק אם `updatedAt` שלו חדש יותר (מוצג בתצוגה המקדימה כ"התנגשות").
 
@@ -474,7 +482,7 @@ LT.config = {
 - P1-A4: ייצוא מוריד `learntune-backup-YYYY-MM-DD.json` תקין; ייבוא שלו (מיזוג והחלפה) משחזר את אותם ילדים; קובץ פגום → הודעה ברורה, בלי שינוי בנתונים.
 - P1-A5: מסך הגדרות קול מציג קולות he/en שזוהו, כפתורי ניסיון, מהירות; בלי קול → הנחיות התקנה.
 - P1-A6: באנר תזכורת גיבוי מופיע כשעברו ≥7 ימים מאז הגיבוי (נבדק עם `#debug` והזזת שעון).
-- P1-A7: `node --test tests/unit/` עובר, כולל: `storage.test.js` (שמירה/טעינה, שחזור מ-`:bak` כשהראשי פגום, מיגרציה, ייבוא פגום ×4 סוגים, מיזוג עם התנגשות, בידוד בין ילדים) ו-`util.test.js` (rng דטרמיניסטי, shuffle לא משנה מקור, editDistance).
+- P1-A7: `node --test "tests/unit/*.test.js"` עובר, כולל: `storage.test.js` (שמירה/טעינה, שחזור מ-`:bak` כשהראשי פגום, מיגרציה, ייבוא פגום ×4 סוגים, מיזוג עם התנגשות, בידוד בין ילדים) ו-`util.test.js` (rng דטרמיניסטי, shuffle לא משנה מקור, editDistance).
 - P1-A8: handler גלובלי לשגיאות מציג מסך "הנתונים שמורים" (נבדק בזריקת שגיאה במצב debug).
 
 **(ב) תוכן**
@@ -532,7 +540,7 @@ LT.config = {
 
 ### P8 – תיקונים
 - P8-1: כל ממצא בחומרה גבוהה/בינונית תוקן או מתועד כמגבלה עם נימוק.
-- P8-2: `node --test tests/unit/` + `check-content.js` + תסריטי E2E עוברים.
+- P8-2: `node --test "tests/unit/*.test.js"` + `check-content.js` + תסריטי E2E עוברים.
 
 ### P9 – מסירה
 - P9-1: `README.md` עם הוראות הפעלה ל-Windows (לחיצה כפולה, דפדפנים נתמכים, התקנת קולות, גיבוי).
@@ -556,7 +564,7 @@ module.exports = function load(files) {          // files: נתיבים יחסי
 
 ### 10.2 מבנה תיקיות
 ```
-tests/unit/*.test.js          ← node --test tests/unit/
+tests/unit/*.test.js          ← node --test "tests/unit/*.test.js"
 tests/content/check-content.js
 tests/feasibility/*.html      ← עמודי היתכנות (P1)
 tests/e2e/*.md                ← תסריטי E2E ותוצאותיהם
@@ -581,3 +589,13 @@ tests/e2e/*.md                ← תסריטי E2E ותוצאותיהם
 | תאריך | שינוי | סיבה |
 |---|---|---|
 | 2026-12-06 | גרסה ראשונה (P0) | — |
+| 2026-12-06 | `LT.speech`: (1) רק קולות `localService:true`; אין מקומי → השפה "לא זמינה". (2) `init` מאזין ל-`voiceschanged` ומעדכן לאורך זמן, ו-`LT.speech.onVoicesChanged(cb)` מודיע ל-UI. (3) `LT.speech.unlocked()` → האם כבר הייתה לחיצה; ההשמעה הראשונה בכל טעינה חייבת להיות מתוך לחיצה, ו-`speak` לפני כן מחזיר `{ok:false, reason:'not-allowed'}` בלי לזרוק | בדיקות היתכנות F4 (docs/feasibility.md) |
+| 2026-12-06 | CSP קבוע ב-`index.html` (הנוסח ב-docs/feasibility.md); אין `<script>` inline | F3 |
+| 2026-12-06 | תוכן: `LT.data.audioCheck = { en: {text, options, answer}, he: {...} }` (ב-listening.js, לתחנה 0); `LT.data.hebrew.digits` (מילות ספרות 0–9 ל-MEM-DIGIT); ב-`hebrew.first` נוספו `targetHe`, `optionsHe` (שמות התמונות, לבדיקת התוכן). אוצר מילים לניסוי: יעד ≥100 (מעל המינימום 90, כדי להקטין סיכון למיצוי המאגר ב-6 סבבים) | חסר במבנה §3.1 |
+| 2026-12-06 | `LT.confidence.compare`: לכל תנאי בסבב גם `imm` ו-`del` (לבדיקת "אותו כיוון"), ו-`input.chance` (הסתברות ניחוש של פריטי התוצא הראשי, לזיהוי רצפה). סבב עם `flags` שכולל `'invalid'` לא נספר. הפלט כולל גם `effect`, `gain`, `items`, `validRounds` | הגדרה מדויקת לפני מימוש |
+| 2026-12-06 | פקודת בדיקות היחידה: `node --test "tests/unit/*.test.js"` (ב-Node 24.19 `node --test tests/unit/` נכשל עם MODULE_NOT_FOUND – נבדק) | ממצא P1-A |
+| 2026-12-06 | הרחבות שאושרו מ-P1(א): `createChild`/`migrate` מחזירים `{error}` במקום לזרוק; `loadIndex`/`loadChild` מחזירים `'version'` לנתונים מגרסה חדשה יותר, ו-`saveIndex` לא דורס אותם; `applyImport` מחזיר גם `{added, replaced, skipped}`; `speak` עשוי להחזיר `canceled`/`error` ו-`{ok:true, timedOut:true}`; `LT.speech.volume`, `voices()`, `list(lang)`; `LT.router.refresh()`, `setNotFound()`; `LT.storage.KEYS/getDebug/setDebug/createMemoryBackend`; `LT.ui.components.fmt/notice/alert/downloadText/downloadBackup`. **שמות מסכים:** `LT.ui.screens.{home, voice, about, map, run, lab, practice, parents}` | דוח סוכן P1(א) |
+| 2026-12-06 | `LT.confidence`: נוספו קודי סיבה `rounds-for-medium`, `items-for-medium`; בכשל שער `indistinguishable` = null; בלי `input.chance` לא נבדקת רצפה | דוח סוכן P1(ג) |
+| 2026-12-06 | ביקורת P1: (1) "אותו כיוון" נבדק מול השיטה המועדפת (M1). (2) סבב בלי נתוני ביקורת → `no-ctrl-data` ותקרה "נמוכה"; מעקב נחשב "הושלם" רק עם ≥ `conf.followupMinItemsPerMethod` (12) פריטים לכל שיטה, אחרת `followup-too-small` (M2). (3) `compare` לא זורק על קלט פגום; סבבים פגומים לא נספרים, `invalid-data` (M3). (4) נתוני אינדקס/ילד פגומים לא נועלים את האפליקציה; אינדקס שאבד נבנה מחדש ממפתחות הילדים (H1, M4) | docs/review-P1.md |
+| 2026-12-06 | השלמת H1/M4/M6 (החלטת Opus): (1) `LT.storage` מנרמל כל ילד ורשומת אינדקס בקריאה ובייבוא (`normalizeChild`/`sanitizeEntries`); ילד שלא ניתן לנרמל (אין `id` תקין) מוצג כ"כרטיס פגום" עם מחיקה שדורשת הקלדת "מחיקה". (2) אם גם `learntune:index` וגם `:bak` לא קריאים, `loadIndex` בונה אינדקס מסריקת `learntune:child:*` ומחזיר `rebuilt:true` (בזיכרון; נשמר בשמירה הבאה); מסך הבית מציג הודעה. (3) חדשים: `LT.storage.exportRaw()` → מחרוזת JSON של כל מפתחות `learntune:*` כפי שהם; `LT.storage.resetAll()` → מוחק את כל מפתחות `learntune:*`. מסך השגיאה מציע "ייצוא נתונים גולמיים" ו"איפוס" (הקלדת "מחיקה" + ייצוא גולמי אוטומטי לפני המחיקה). (4) `LT.data.vocabConfusable = [[w, w, ...], ...]`: מילים באותה קבוצה לא ייכנסו לאותו סבב בניסוי V (נאכף ב-P3, נבדק ב-`check-content.js`) | docs/review-P1.md, docs/audit-P1-recovery.md |
+| 2026-12-06 | פרטי מימוש H1/M4 (אושרו): `exportRaw()` מחזיר מפה שטוחה מפתח→מחרוזת גולמית, כולל `learntune:debug` (ו-`resetAll` מוחק גם אותו). רשומת אינדקס עם כינוי לא אמין מסומנת `nickBad:true`. `schemaVersion` לא תקין = פגום (נופל ל-`:bak`). `parseImport` מקבל ילד בלי רשומת אינדקס (נבנית מהילד); רשומה בלי ילד = `shape`. אווטארים: `LT.storage.AVATARS` (12, ברירת מחדל '🙂'). `loadIndex` מוסיף גם לאינדקס תקין ילדים יתומים (`rebuilt:true`). `exportAll` מחזיר `unreadable` (מזהים שלא נקראו; לא נכתב לקובץ) ו-`downloadBackup(prefix, info)` ממלא `info.unreadable`. `deleteChild`: קודם אינדקס, אחר כך מפתחות; כשל בהסרת מפתח מחזיר שגיאה | דוח סוכן תיקון H1/M4 |

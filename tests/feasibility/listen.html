@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LearnTune – בדיקת האזנה (F5)</title>
+<style>
+ body{font-family:system-ui,"Segoe UI",Arial,sans-serif;max-width:900px;margin:20px auto;padding:0 12px;line-height:1.5}
+ table{border-collapse:collapse;width:100%} td,th{border:1px solid #ccc;padding:6px;text-align:center}
+ button{font-size:18px;padding:6px 12px;margin:2px;cursor:pointer} [lang=en]{direction:ltr;unicode-bidi:isolate}
+ .voice{font-size:13px;color:#555} select{font-size:16px}
+</style>
+<script src="../../js/data/letters.js"></script>
+<script src="listen.js"></script>
+</head>
+<body>
+<h1>בדיקת האזנה – זוגות מינימליים ומילים בעברית</h1>
+<p>לחצו על כל מילה ובדקו שאפשר <b>להבחין בבירור</b> בין המילים באותה שורה. סמנו ✔ אם ברור, ✘ אם לא. בסוף לחצו "העתקת תוצאות" והדביקו לי בצ'אט.</p>
+<p>קול אנגלית: <select id="enVoice"></select> · קול עברית: <select id="heVoice"></select> · מהירות: <select id="rate"><option>0.7</option><option>0.8</option><option selected>0.9</option><option>1</option></select></p>
+<div id="tables"></div>
+<p><button id="copy">העתקת תוצאות</button> <span id="copied"></span></p>
+<textarea id="out" rows="8" style="width:100%" dir="ltr"></textarea>
+</body>
+</html>
