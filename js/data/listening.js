@@ -99,4 +99,30 @@
     en: { text: 'apple', options: ['🍎', '🚗', '🐟'], answer: '🍎' },
     he: { text: 'חתול', options: ['🐈', '🏠', '🍌'], answer: '🐈' }
   };
+
+  // ---- פריטי תרגול (P2; 04 §12 "פריטי תרגול"): 3 לכל משימה, set:'practice', level 1 (הקל ביותר). ----
+  // לא מופיעים (מילה, צירוף או תמונת תשובה) במאגר הראשי/המקביל ולא ב-vocab(exp); נאכף ב-check-content.js.
+  // VOC-WORD / VOC-PHRASE: אותו מבנה כמו הפריטים (type, text, options, answer=אינדקס, level). מזהים VW-Tnn / VP-Tnn.
+  // AUDIO-CHECK: אין מבנה {en,he} אחד לפריט, ולכן כל פריט תרגול מכיל lang ('en'|'he') + text/options/answer כמו audioCheck.en/he.
+  //   שני הראשונים הם en ו-he (בסדר הזה). מנוע הפריטים של P2 מגדיר AUDIO-CHECK כמשימה ללא תרגול (noPractice) ולכן התוכן כאן לא בשימוש כרגע.
+  LT.data.practice = LT.data.practice || {};
+  LT.data.practice['VOC-WORD'] = [
+    ['banana',  ['🏠', '🍌', '🐟', '⚽'], 1],
+    ['chicken', ['🐔', '🍎', '🚗', '📖'], 0],
+    ['foot',    ['🍞', '🐟', '🏠', '🦶'], 3]
+  ].map(function (r, i) {
+    return { id: 'VW-T' + pad(i + 1), type: 'word', text: r[0], options: r[1], answer: r[2], level: 1, set: 'practice' };
+  });
+  LT.data.practice['VOC-PHRASE'] = [
+    ['two eggs',    ['🥚🥚', '🥚', '🐔🐔', '🥚🐔'], 0],
+    ['two bees',    ['🐝', '🐝🐝', '🐞🐞', '🐝🐞'], 1],
+    ['three hens',  ['🐔🐔', '🐔🐔🐔', '🦆🦆🦆', '🐔'], 1]
+  ].map(function (r, i) {
+    return { id: 'VP-T' + pad(i + 1), type: 'phrase', text: r[0], options: r[1], answer: r[2], level: 1, set: 'practice' };
+  });
+  LT.data.practice['AUDIO-CHECK'] = [
+    { lang: 'en', text: 'banana', options: ['🍌', '🚗', '🐟'], answer: '🍌' },
+    { lang: 'he', text: 'כלב',    options: ['🐕', '🏠', '🍎'], answer: '🐕' },
+    { lang: 'en', text: 'fish',   options: ['🐟', '🏠', '🍎'], answer: '🐟' }
+  ];
 })(typeof window !== 'undefined' ? window : globalThis);

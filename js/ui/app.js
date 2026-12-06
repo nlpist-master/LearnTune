@@ -146,7 +146,16 @@
     return S[name] || S[name + 'Placeholder'] || S.comingLater;
   }
 
+  // מסכים שמחזיקים משאבים חיים (מאזיני מקלדת, טיימרים, השמעה) נרשמים כאן; כל החלפת מסך מנקה אותם (ביקורת P2 H1)
+  var leaveHooks = [];
+  function onLeave(fn) { leaveHooks.push(fn); }
+  function runLeaveHooks() {
+    var list = leaveHooks; leaveHooks = [];
+    list.forEach(function (fn) { try { fn(); } catch (e) { /* ניקוי לא אמור להפיל ניווט */ } });
+  }
+
   function show(name, params) {
+    runLeaveHooks();
     LT.speech.cancel();
     try { resolveScreen(name).render(main, params || {}); }
     catch (e) { showError(e); return; }
@@ -170,6 +179,7 @@
     R.on('#/about', function () { show('about'); });
     R.on('#/child/:id/map', function (p) { show('map', p); });
     R.on('#/child/:id/run', function (p) { show('run', p); });
+    R.on('#/child/:id/parentq', function (p) { show('parentq', p); });
     R.on('#/child/:id/lab', function (p) { show('lab', p); });
     R.on('#/child/:id/practice', function (p) { show('practice', p); });
     R.on('#/child/:id/parents/:tab', function (p) { show('parents', p); });
@@ -181,7 +191,7 @@
   root.onerror = function (msg, src, line, col, err) { showError(err || msg); return false; };
   root.addEventListener('unhandledrejection', function (ev) { showError(ev.reason || 'unhandledrejection'); });
 
-  LT.app = { init: init, show: show, showError: showError, reportSaveError: reportSaveError, renderDebugPanel: renderDebugPanel };
+  LT.app = { init: init, show: show, onLeave: onLeave, showError: showError, reportSaveError: reportSaveError, renderDebugPanel: renderDebugPanel };
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
   else init();

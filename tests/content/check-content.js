@@ -4,6 +4,8 @@
 // מה נבדק: שדות חובה, גדלי מאגרים, שיעור freq:'low' בבריכת exp (לפחות 69%), מבנה vocabConfusable, כפילויות, answer ∈ options, אין אפשרויות כפולות, foils שונים מהמטרה,
 // אימוג'י (RGI + שמירה על Emoji ≤ 12.0), מבנה זהה בין ראשי למקביל, כללי חפיפה בין מאגרים,
 // טבלת הזוגות המותרים להחלפת אותיות בעברית, צליל פותח ב-HEB-FIRST, ומילים אסורות בטקסט עברי.
+// פריטי תרגול (מקטע practice, 04 §12): לפחות config.practiceItems לכל משימת תחנה, באותם כללי מבנה כמו המאגר, בלי חפיפה עם המאגר הראשי/המקביל של המשימה
+// (חריג מתועד כאזהרה: משימות האותיות), ובלי חפיפה עם vocab(exp) ו-vocab(test). וכן SPL-REC: חלון main (12 ראשונות) וחלון parallel (12 אחרונות) של מילות test זרים.
 // מה לא נבדק (אין מילון בסביבה): ש-foils באנגלית הם מילים אמיתיות, ושה-foils בעברית ו-misspell הם מילים בדויות.
 // זה נבדק ידנית בסקירת התוכן. הרשימות COMMON ו-COGNATES הן שמירה משוערת שנכתבה כאן, לא רשימת משרד החינוך.
 'use strict';
@@ -121,6 +123,8 @@ const COGNATES = new Set(('banana pizza tomato taxi radio telephone television c
 
 // ---------------------------------------------------------------- מילים לבדיקת חפיפה (נאספות במקטעים)
 const W = {};
+// כללי תוכן של פריט שמוגדרים במקטעי המאגרים ומשמשים גם את מקטע practice (מקור אמת אחד לפריטי מאגר ולפריטי תרגול)
+const RULES = {};
 
 // ================================================================ letters
 section('letters', function () {
@@ -158,7 +162,8 @@ section('vocab', function () {
   const V = D.vocab;
   if (!ok(isArr(V), 'LT.data.vocab missing')) return;
   const CATS = ['animals', 'food', 'objects', 'clothes', 'tools', 'body', 'nature', 'fantasy', 'people'];
-  V.forEach(function (r) {
+  // כללי התוכן של ערך vocab (משותפים לבריכות exp/test ולפריטי התרגול של SPL-REC, ראו מקטע practice)
+  function vocabRules(r, sets) {
     const id = 'vocab[' + r.w + ']';
     ok(isEn(r.w), id + ': w must be a lowercase word');
     emojiOne(r.emoji, id + '.emoji');
@@ -168,14 +173,16 @@ section('vocab', function () {
     ok(typeof r.regular === 'boolean', id + ': regular must be boolean');
     ok(CATS.indexOf(r.cat) >= 0, id + ': cat "' + r.cat + '" not in ' + CATS.join('/'));
     ok(r.freq === 'low' || r.freq === 'mid', id + ': freq must be low|mid');
-    ok(r.set === 'exp' || r.set === 'test', id + ': set must be exp|test');
+    ok(sets.indexOf(r.set) >= 0, id + ': set must be ' + sets.join('|'));
     ok(isArr(r.misspell) && r.misspell.length >= 2, id + ': misspell needs at least 2 entries');
     if (isArr(r.misspell)) {
       ok(r.misspell.every(isEn), id + ': misspell entries must be lowercase words');
       ok(r.misspell.every(function (m) { return m !== r.w; }), id + ': misspell equals the word');
       ok(new Set(r.misspell).size === r.misspell.length, id + ': duplicate misspell');
     }
-  });
+  }
+  RULES.vocab = vocabRules;
+  V.forEach(function (r) { vocabRules(r, ['exp', 'test']); });
   dups(V.map(function (r) { return r.w; })).forEach(function (d) { err('duplicate word ' + d); });
   dups(V.map(function (r) { return r.emoji; })).forEach(function (d) {
     err('emoji ' + d + ' used by more than one word: ' + V.filter(function (r) { return r.emoji === d; }).map(function (r) { return r.w; }).join(', '));
@@ -184,7 +191,8 @@ section('vocab', function () {
   const test = V.filter(function (r) { return r.set === 'test'; });
   // יעד P3 הוא כ-130 מילים; ללא Emoji 13+ ובלי קוגנטים/אימוג'י דו-משמעיים נמצאו רק 110 מילים (ראו דוח התוכן). לא מורידים את הרף מתחת למה שהושג.
   ok(exp.length >= 110, 'exp has ' + exp.length + ' words, need at least 110');
-  ok(test.length >= 12, 'test has ' + test.length + ' words, need at least 12 (SPL-REC)');
+  // SPL-REC לוקח main = 12 הראשונות ו-parallel = 12 האחרונות (js/engine/items.js, SPEC n); חלונות זרים דורשים 24 לפחות (נבדק במקטע practice)
+  ok(test.length >= 24, 'test has ' + test.length + ' words, need at least 24 (SPL-REC main and parallel windows must not overlap)');
   dups(exp.map(function (r) { return r.he; })).forEach(function (d) { err('duplicate Hebrew translation in exp: ' + d); });
   exp.forEach(function (r) {
     ok(!COMMON.has(r.w), 'exp word "' + r.w + '" is in the basic-school-words guard list');
@@ -264,20 +272,14 @@ section('pa', function () {
   const RHYME_EXCEPTIONS = { fly: 'sky', shoe: 'blue' };   // חרוזים שהכתיב שלהם שונה
   const DEL_EXCEPTIONS = { bear: 'air' };                 // מחיקה לפי צליל, לא לפי אות (bear בלי /b/ = air)
   const words = new Set();
-  P.forEach(function (it) {
-    const id = it.id;
-    ok(/^PA[FRD]-[MP]\d\d$/.test(id), 'bad id ' + id);
-    const t = { first: 'F', rhyme: 'R', del: 'D' }[it.type];
-    ok(t && id[2] === t, id + ': id letter does not match type "' + it.type + '"');
-    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
-    ok(id[4] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
+  // כללי התוכן של פריט (משותפים לפריטי המאגר ולפריטי התרגול, ראו מקטע practice)
+  function paRules(it, id) {
     ok(isEn(it.target), id + ': target must be a lowercase word');
     ok(isArr(it.options) && it.options.length === 3 && it.options.every(isEn), id + ': options must be 3 lowercase words');
     if (!isArr(it.options)) return;
     ok(new Set(it.options).size === it.options.length, id + ': duplicate options');
     ok(it.options.indexOf(it.answer) >= 0, id + ': answer "' + it.answer + '" not in options');
     ok(it.options.indexOf(it.target) < 0, id + ': target appears among options');
-    it.options.concat([it.target]).forEach(function (w) { words.add(w); });
     const foils = it.options.filter(function (o) { return o !== it.answer; });
     if (it.type === 'first') {
       ok(it.answer[0] === it.target[0], id + ': answer "' + it.answer + '" must start with the same letter as "' + it.target + '"');
@@ -292,6 +294,17 @@ section('pa', function () {
       const allowed = FIRSTLETTER_HE[it.target[0]];
       ok(allowed && allowed.indexOf(it.removeHe) >= 0, id + ': removeHe "' + it.removeHe + '" does not match first letter "' + it.target[0] + '"');
     }
+  }
+  RULES.pa = paRules;
+  P.forEach(function (it) {
+    const id = it.id;
+    ok(/^PA[FRD]-[MP]\d\d$/.test(id), 'bad id ' + id);
+    const t = { first: 'F', rhyme: 'R', del: 'D' }[it.type];
+    ok(t && id[2] === t, id + ': id letter does not match type "' + it.type + '"');
+    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
+    ok(id[4] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
+    paRules(it, id);
+    if (isArr(it.options)) it.options.concat([it.target]).forEach(function (w) { words.add(w); });
   });
   dups(P.map(function (x) { return x.id; })).forEach(function (d) { err('duplicate id ' + d); });
   const SETS = ['main', 'parallel'], TYPES = ['first', 'rhyme', 'del'];
@@ -328,21 +341,26 @@ section('decoding', function () {
   const C = D.decoding;
   if (!ok(isArr(C), 'LT.data.decoding missing')) return;
   const words = new Set();
-  C.forEach(function (it) {
-    const id = it.id;
-    ok(/^(DEC|SGT)-[MP]\d\d$/.test(id), 'bad id ' + id);
-    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
-    ok(id[4] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
+  // כללי התוכן של פריט (משותפים לפריטי המאגר ולפריטי התרגול, ראו מקטע practice)
+  function decRules(it, id) {
     ok(['cvc', 'cvce', 'digraph', 'sight'].indexOf(it.kind) >= 0, id + ': bad kind');
     ok((it.kind === 'sight') === (id.slice(0, 3) === 'SGT'), id + ': id prefix does not match kind');
     ok(isEn(it.w), id + ': w must be a lowercase word');
     ok(isArr(it.foils) && it.foils.length === 2 && it.foils.every(isEn), id + ': foils must be 2 lowercase words');
     if (!isArr(it.foils)) return;
     ok(new Set(it.foils.concat([it.w])).size === 3, id + ': w and foils must be 3 distinct words');
-    words.add(it.w); it.foils.forEach(function (f) { words.add(f); });
     if (it.kind === 'cvc') ok(/^[a-z]{3,4}$/.test(it.w) && it.w.slice(-1) !== 'e', id + ': cvc word "' + it.w + '" must be 3-4 letters, not ending in e');
     if (it.kind === 'cvce') ok(/^[a-z]{3}e$/.test(it.w), id + ': cvce word "' + it.w + '" must be C+V+C+e');
     if (it.kind === 'digraph') ok(/(sh|th|ch)|^([bcdfgpst][lr]|s[wmnpt])/.test(it.w), id + ': digraph word "' + it.w + '" has no sh/th/ch or initial cluster');
+  }
+  RULES.dec = decRules;
+  C.forEach(function (it) {
+    const id = it.id;
+    ok(/^(DEC|SGT)-[MP]\d\d$/.test(id), 'bad id ' + id);
+    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
+    ok(id[4] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
+    decRules(it, id);
+    if (isArr(it.foils)) { words.add(it.w); it.foils.forEach(function (f) { words.add(f); }); }
   });
   dups(C.map(function (x) { return x.id; })).forEach(function (d) { err('duplicate id ' + d); });
   dups(C.map(function (x) { return x.w; })).forEach(function (d) { err('duplicate target word ' + d); });
@@ -370,13 +388,10 @@ section('hebrew', function () {
   const PAIRS = [['ב', 'כ'], ['ד', 'ר'], ['ה', 'ח'], ['ו', 'ז'], ['ס', 'ם'], ['ס', 'מ'], ['ג', 'נ'], ['ח', 'ת'], ['י', 'ו'], ['ע', 'צ'], ['ן', 'ו']];
   function swapOk(a, b) { return PAIRS.some(function (p) { return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); }); }
   const emojis = [];
-  H.read.forEach(function (it) {
-    const id = it.id;
-    ok(/^HR-[MP]\d\d$/.test(id), 'bad id ' + id);
-    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
-    ok(id[3] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
+  // כללי התוכן של פריט HEB-READ (משותפים לפריטי המאגר ולפריטי התרגול, ראו מקטע practice)
+  function heReadRules(it, id) {
     ok(isHeWord(it.w), id + ': w must be Hebrew letters only');
-    emojiOne(it.emoji, id + '.emoji'); emojis.push(it.emoji);
+    emojiOne(it.emoji, id + '.emoji');
     ok(isArr(it.foils) && it.foils.length === 2 && it.foils.every(isHeWord), id + ': foils must be 2 Hebrew words');
     if (!isArr(it.foils)) return;
     ok(new Set(it.foils.concat([it.w])).size === 3, id + ': w and foils must be 3 distinct strings');
@@ -387,23 +402,27 @@ section('hebrew', function () {
       ok(swapOk(it.w[diff], f[diff]), id + ': foil "' + f + '" swaps ' + it.w[diff] + '/' + f[diff] + ', not in the allowed similar-letter pairs');
     });
     ok(it.foils[0] !== it.foils[1], id + ': duplicate foils');
+  }
+  H.read.forEach(function (it) {
+    const id = it.id;
+    ok(/^HR-[MP]\d\d$/.test(id), 'bad id ' + id);
+    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
+    ok(id[3] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
+    heReadRules(it, id); emojis.push(it.emoji);
   });
   // צליל פותח ב-HEB-FIRST
   const SOUND = { 'א': 'V', 'ע': 'V', 'ב': 'b', 'פ': 'p', 'ד': 'd', 'ת': 't', 'ט': 't', 'ג': 'g', 'ק': 'k', 'כ': 'k', 'ז': 'z', 'ס': 's', 'ש': 'sh',
                   'צ': 'ts', 'ח': 'x', 'ה': 'h', 'מ': 'm', 'נ': 'n', 'ל': 'l', 'ר': 'r', 'י': 'j', 'ו': 'v' };
   const NEAR = [['b', 'p'], ['d', 't'], ['g', 'k'], ['z', 's'], ['h', 'x'], ['s', 'sh'], ['m', 'n']];
   function near(a, b) { return a === b || NEAR.some(function (p) { return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); }); }
-  H.first.forEach(function (it) {
-    const id = it.id;
-    ok(/^HF-[MP]\d\d$/.test(id), 'bad id ' + id);
-    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
-    ok(id[3] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
-    emojiOne(it.target, id + '.target'); emojis.push(it.target);
+  // כללי התוכן של פריט HEB-FIRST (משותפים לפריטי המאגר ולפריטי התרגול, ראו מקטע practice)
+  function heFirstRules(it, id) {
+    emojiOne(it.target, id + '.target');
     ok(hasHe(it.targetHe), id + ': targetHe missing');
     ok(isArr(it.options) && it.options.length === 3, id + ': options must have 3 entries');
     ok(isArr(it.optionsHe) && it.optionsHe.length === 3, id + ': optionsHe must have 3 entries');
     if (!isArr(it.options) || !isArr(it.optionsHe)) return;
-    it.options.forEach(function (o) { emojiOne(o, id + '.options'); emojis.push(o); });
+    it.options.forEach(function (o) { emojiOne(o, id + '.options'); });
     ok(new Set(it.options).size === 3, id + ': duplicate options');
     ok(it.options.indexOf(it.answer) >= 0, id + ': answer not in options');
     ok(it.options.indexOf(it.target) < 0, id + ': target appears among options');
@@ -416,6 +435,16 @@ section('hebrew', function () {
       if (i === ai) ok(cls(h) === cls(it.targetHe), id + ': answer "' + h + '" does not start with the target sound (' + cls(it.targetHe) + ')');
       else ok(!near(cls(h), cls(it.targetHe)), id + ': foil "' + h + '" starts with a sound equal or close to the target (' + cls(it.targetHe) + ')');
     });
+  }
+  RULES.heb = { read: heReadRules, first: heFirstRules };
+  H.first.forEach(function (it) {
+    const id = it.id;
+    ok(/^HF-[MP]\d\d$/.test(id), 'bad id ' + id);
+    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
+    ok(id[3] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
+    heFirstRules(it, id);
+    emojis.push(it.target);
+    if (isArr(it.options)) it.options.forEach(function (o) { emojis.push(o); });
   });
   // אימוג'י ייחודי בכל מאגר העברית (שלא תהיה תמונה שחוזרת)
   dups(emojis).forEach(function (d) { err('emoji ' + d + ' used more than once in the hebrew pool'); });
@@ -437,13 +466,9 @@ section('listening', function () {
   if (!ok(isArr(Ls), 'LT.data.listening missing')) return;
   const words = new Set();
   const answerEmoji = [];
-  Ls.forEach(function (it) {
-    const id = it.id;
-    ok(/^V[WP]-[MP]\d\d$/.test(id), 'bad id ' + id);
+  // כללי התוכן של פריט (משותפים לפריטי המאגר ולפריטי התרגול, ראו מקטע practice)
+  function lisRules(it, id) {
     ok(it.type === 'word' || it.type === 'phrase', id + ': type must be word|phrase');
-    ok(id[1] === (it.type === 'word' ? 'W' : 'P'), id + ': id letter does not match type');
-    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
-    ok(id[3] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
     ok(Number.isInteger(it.level) && it.level >= 1 && it.level <= 3, id + ': level must be 1..3');
     ok(it.type === 'word' ? isEn(it.text) : isEnPhrase(it.text) && it.text.indexOf(' ') > 0, id + ': bad text "' + it.text + '"');
     ok(isArr(it.options) && it.options.length === 4, id + ': needs 4 options');
@@ -453,6 +478,16 @@ section('listening', function () {
     it.options.forEach(function (o) {
       if (it.type === 'word') emojiOne(o, id + '.options'); else emojiSeq(o, id + '.options', 1, 4);
     });
+  }
+  RULES.lis = lisRules;
+  Ls.forEach(function (it) {
+    const id = it.id;
+    ok(/^V[WP]-[MP]\d\d$/.test(id), 'bad id ' + id);
+    ok(id[1] === (it.type === 'word' ? 'W' : 'P'), id + ': id letter does not match type');
+    ok(it.set === 'main' || it.set === 'parallel', id + ': set must be main|parallel');
+    ok(id[3] === (it.set === 'main' ? 'M' : 'P'), id + ': id does not match set');
+    lisRules(it, id);
+    if (!isArr(it.options)) return;
     if (it.type === 'word' && it.options[it.answer]) answerEmoji.push([it.options[it.answer], it.text]);
     String(it.text).split(' ').forEach(function (w) { words.add(w); });
   });
@@ -477,13 +512,14 @@ section('listening', function () {
   // audioCheck (תחנה 0)
   const A = D.audioCheck;
   if (ok(A && A.en && A.he, 'LT.data.audioCheck.en/he missing')) {
-    ['en', 'he'].forEach(function (k) {
-      const a = A[k], id = 'audioCheck.' + k;
+    // כללי התוכן של פריט AUDIO-CHECK (משותפים לפריט המאגר ולפריטי התרגול, ראו מקטע practice)
+    RULES.audio = function (a, k, id) {
       ok(k === 'en' ? isEn(a.text) : isHeWord(a.text), id + ': bad text');
       ok(isArr(a.options) && a.options.length === 3 && new Set(a.options).size === 3, id + ': needs 3 distinct options');
       (a.options || []).forEach(function (o) { emojiOne(o, id + '.options'); });
       ok(a.options && a.options.indexOf(a.answer) >= 0, id + ': answer not in options');
-    });
+    };
+    ['en', 'he'].forEach(function (k) { RULES.audio(A[k], k, 'audioCheck.' + k); });
     ok(inter(new Set(A.en.options), new Set(A.he.options)).length === 0, 'audioCheck en/he options should not share pictures');
     W.audioCheck = new Set([A.en.text]);
   }
@@ -526,6 +562,160 @@ section('questionnaires', function () {
   return 'child ' + Q.child.length + ' (' + fmt(dims) + '), faces ' + Q.faces.length + ', parent ' + Q.parent.length + ' (' + fmt(countBy(Q.parent, function (q) { return q.type; })) + ')';
 });
 
+// ================================================================ practice (פריטי תרגול, 04 §12)
+// LT.data.practice[taskId] = [פריטים במבנה המאגר של המשימה], לפחות config.practiceItems לכל משימת תחנה (MEM-DIGIT נגזר מ-seed ופטור).
+// פריט תרגול לעולם אינו במאגר הראשי או המקביל של אותה משימה (אף מטרה, תשובה, מסיח או תמונה), ואינו מילת exp או מילת כתיב (test).
+// חריג מתועד: משימות האותיות (LET-*). 26 האותיות כולן בחצאי main/parallel של מנוע הפריטים, אין אות פנויה, והחפיפה מוצגת כאזהרה.
+section('practice', function () {
+  const PR = D.practice;
+  if (!ok(PR && typeof PR === 'object' && !isArr(PR), 'LT.data.practice missing')) return;
+  let MIN = 2;
+  try { const cfg = load(['js/data/config.js']).config; if (cfg && cfg.practiceItems) MIN = cfg.practiceItems; }
+  catch (e) { warn('js/data/config.js could not be loaded; assuming practiceItems = 2'); }
+  const STATION = ['AUDIO-CHECK', 'LET-NAME', 'LET-CASE', 'LET-SOUND', 'PA-FIRST', 'PA-RHYME', 'PA-DEL', 'HEB-READ', 'HEB-FIRST',
+    'DEC-WORD', 'DEC-SIGHT', 'SPL-REC', 'VOC-WORD', 'VOC-PHRASE'];
+  const items = function (t) { return isArr(PR[t]) ? PR[t] : []; };
+  STATION.forEach(function (t) {
+    ok(isArr(PR[t]) && PR[t].length >= MIN, t + ': needs at least ' + MIN + ' practice items, got ' + (isArr(PR[t]) ? PR[t].length : 'none'));
+  });
+  Object.keys(PR).forEach(function (k) {
+    if (STATION.indexOf(k) < 0 && k !== 'MEM-DIGIT') warn('practice["' + k + '"] is not a station task (not checked)');
+  });
+  const words = new Set(), ids = [];
+  W.practice = words; W.practiceIds = ids;
+  const std = function (it, re, id) {
+    ok(re.test(String(it.id)), id + ': bad id');
+    ok(it.set === 'practice', id + ': set must be "practice"');
+    ids.push(it.id);
+  };
+
+  // אותיות: חפיפה מתועדת, לא שגיאה
+  ['LET-NAME', 'LET-CASE', 'LET-SOUND'].forEach(function (t) {
+    const p = items(t);
+    dups(p.map(function (x) { return x && x.l; })).forEach(function (d) { err(t + ': duplicate practice letter ' + d); });
+    p.forEach(function (x) {
+      ok(D.letters && D.letters.indexOf(x) >= 0, t + ': a practice entry must be an entry of LT.data.letters');
+      if (t === 'LET-SOUND') ok(x && x.l !== 'x', t + ': x is skipped in LET-SOUND (its keyword fox starts with f)');
+    });
+  });
+  warn('LET-NAME/LET-CASE/LET-SOUND: practice letters (' + items('LET-NAME').map(function (x) { return x && x.l; }).join('') +
+    ') are also measured in the main half. Documented exception (04 §12): all 26 letters belong to the main/parallel halves, so no letter is free.');
+
+  // PA: אף מילה (מטרה, תשובה, מסיח; כל הסוגים) לא במאגר PA
+  const PA_TASK = { 'PA-FIRST': ['first', 'F'], 'PA-RHYME': ['rhyme', 'R'], 'PA-DEL': ['del', 'D'] };
+  Object.keys(PA_TASK).forEach(function (t) {
+    const own = new Set();
+    items(t).forEach(function (it) {
+      const id = it.id;
+      std(it, new RegExp('^PA' + PA_TASK[t][1] + '-T\\d\\d$'), id);
+      ok(it.type === PA_TASK[t][0], id + ': type must be "' + PA_TASK[t][0] + '"');
+      RULES.pa(it, id);
+      if (isArr(it.options)) it.options.concat([it.target]).forEach(function (w) { own.add(w); words.add(w); });
+    });
+    inter(own, W.pa || new Set()).forEach(function (w) { err(t + ': practice word "' + w + '" is also in the main/parallel PA pool'); });
+  });
+
+  // DEC: אף מילה או מסיח לא במאגר decoding או ב-rimes
+  [['DEC-WORD', false], ['DEC-SIGHT', true]].forEach(function (p) {
+    const t = p[0], own = new Set();
+    items(t).forEach(function (it) {
+      const id = it.id;
+      std(it, p[1] ? /^SGT-T\d\d$/ : /^DEC-T\d\d$/, id);
+      ok((it.kind === 'sight') === p[1], id + ': kind must be ' + (p[1] ? 'sight' : 'cvc|cvce|digraph'));
+      RULES.dec(it, id);
+      if (isArr(it.foils)) [it.w].concat(it.foils).forEach(function (w) { own.add(w); words.add(w); });
+    });
+    inter(own, W.decoding || new Set()).forEach(function (w) { err(t + ': practice word "' + w + '" is also in the main/parallel decoding pool'); });
+    inter(own, W.rimeWords || new Set()).forEach(function (w) { err(t + ': practice word "' + w + '" is also a rimes word'); });
+    inter(own, W.rimeFoils || new Set()).forEach(function (w) { err(t + ': practice word "' + w + '" is also a rimes foil'); });
+  });
+
+  // HEB: אין מילה בדויה או תמונה שמופיעות במאגר העברית (ראשי או מקביל), ואין תמונה שחוזרת בפריטי התרגול
+  const H = D.hebrew || { read: [], first: [] };
+  const poolEmoji = new Set(), poolStr = new Set();
+  H.read.forEach(function (r) { poolEmoji.add(r.emoji); poolStr.add(r.w); (r.foils || []).forEach(function (f) { poolStr.add(f); }); });
+  H.first.forEach(function (r) { poolEmoji.add(r.target); (r.options || []).forEach(function (o) { poolEmoji.add(o); }); });
+  const practiceEmoji = [];
+  items('HEB-READ').forEach(function (it) {
+    const id = it.id;
+    std(it, /^HR-T\d\d$/, id);
+    RULES.heb.read(it, id);
+    practiceEmoji.push(it.emoji);
+    [it.w].concat(isArr(it.foils) ? it.foils : []).forEach(function (s) { if (poolStr.has(s)) err(id + ': "' + s + '" is also in the main/parallel HEB-READ pool'); });
+  });
+  items('HEB-FIRST').forEach(function (it) {
+    const id = it.id;
+    std(it, /^HF-T\d\d$/, id);
+    RULES.heb.first(it, id);
+    practiceEmoji.push(it.target);
+    (isArr(it.options) ? it.options : []).forEach(function (o) { practiceEmoji.push(o); });
+  });
+  dups(practiceEmoji).forEach(function (d) { err('emoji ' + d + ' used more than once in the Hebrew practice items'); });
+  practiceEmoji.forEach(function (e) { if (poolEmoji.has(e)) err('Hebrew practice emoji ' + e + ' is also in the main/parallel Hebrew pool'); });
+
+  // VOC: אין טקסט או תמונת תשובה שמופיעים במאגר; רמה 1 (הקלה ביותר)
+  const poolText = { word: new Set(), phrase: new Set() };
+  (D.listening || []).forEach(function (x) { if (poolText[x.type]) poolText[x.type].add(x.text); });
+  const poolAnswer = new Set((W.listeningAnswerEmoji || []).map(function (a) { return a[0]; }));
+  const expEmoji = new Set((D.vocab || []).filter(function (v) { return v.set === 'exp'; }).map(function (v) { return v.emoji; }));
+  [['VOC-WORD', 'word', /^VW-T\d\d$/], ['VOC-PHRASE', 'phrase', /^VP-T\d\d$/]].forEach(function (p) {
+    items(p[0]).forEach(function (it) {
+      const id = it.id;
+      std(it, p[2], id);
+      ok(it.type === p[1], id + ': type must be "' + p[1] + '"');
+      RULES.lis(it, id);
+      ok(it.level === 1, id + ': practice items should be level 1 (the easiest)');
+      if (typeof it.text === 'string') {
+        it.text.split(' ').forEach(function (w) { words.add(w); });
+        ok(!poolText[p[1]].has(it.text), id + ': "' + it.text + '" is also in the main/parallel VOC pool');
+      }
+      if (p[1] === 'word' && isArr(it.options) && typeof it.options[it.answer] === 'string') {
+        const a = it.options[it.answer];
+        ok(!poolAnswer.has(a), id + ': answer picture ' + a + ' is also the answer of a pool word');
+        ok(!expEmoji.has(a), id + ': answer picture ' + a + ' is also the picture of an exp word');
+      }
+    });
+  });
+
+  // AUDIO-CHECK: 2 הראשונים en ו-he (בסדר הזה); לא פריט המאגר
+  const A = D.audioCheck || {};
+  const poolAudio = new Set([A.en && A.en.text, A.he && A.he.text]);
+  const ac = items('AUDIO-CHECK');
+  ok(ac.length >= 2 && ac[0].lang === 'en' && ac[1].lang === 'he', 'AUDIO-CHECK: the first two practice items must be en and he, in that order');
+  ac.forEach(function (it, i) {
+    const id = 'AUDIO-CHECK/practice[' + i + ']';
+    ok(it.lang === 'en' || it.lang === 'he', id + ': lang must be en|he');
+    RULES.audio(it, it.lang, id);
+    ok(!poolAudio.has(it.text), id + ': "' + it.text + '" is the audioCheck pool item');
+    if (it.lang === 'en') words.add(it.text);
+  });
+
+  // SPL-REC: מבנה vocab, מחוץ לבריכת vocab; חלונות main/parallel זרים
+  const V = D.vocab || [];
+  const vocabW = new Set(V.map(function (v) { return v.w; })), vocabE = new Set(V.map(function (v) { return v.emoji; }));
+  const spl = items('SPL-REC');
+  spl.forEach(function (r) {
+    RULES.vocab(r, ['practice']);
+    ok(!vocabW.has(r.w), 'SPL-REC practice word "' + r.w + '" is also in the vocab pool (exp or test)');
+    ok(!vocabE.has(r.emoji), 'SPL-REC practice picture ' + r.emoji + ' (' + r.w + ') is also used by a vocab word');
+    (r.misspell || []).forEach(function (m) {
+      ok(!vocabW.has(m), 'SPL-REC practice misspell "' + m + '" of "' + r.w + '" is a vocab word');
+      (W.misspell || (W.misspell = new Set())).add(m);
+    });
+    words.add(r.w);
+  });
+  dups(spl.map(function (r) { return r.w; })).forEach(function (d) { err('SPL-REC: duplicate practice word ' + d); });
+  dups(spl.map(function (r) { return r.emoji; })).forEach(function (d) { err('SPL-REC: duplicate practice picture ' + d); });
+  const SPL_N = 12;   // js/engine/items.js: SPEC['SPL-REC'].n; main = first N test words, parallel = last N
+  const tests = V.filter(function (v) { return v.set === 'test'; }).map(function (v) { return v.w; });
+  ok(tests.length >= SPL_N, 'SPL-REC: need at least ' + SPL_N + ' test words');
+  const winMain = new Set(tests.slice(0, SPL_N)), winPar = new Set(tests.slice(Math.max(0, tests.length - SPL_N)));
+  inter(winMain, winPar).forEach(function (w) { err('SPL-REC: "' + w + '" is in both the main window (first ' + SPL_N + ') and the parallel window (last ' + SPL_N + ')'); });
+
+  return STATION.length + ' station tasks, practice items per task: ' + STATION.map(function (t) { return t.replace(/^[A-Z]+-/, '') + ' ' + items(t).length; }).join(', ') +
+    '; SPL-REC windows ' + winMain.size + '/' + winPar.size + ' words, overlap ' + inter(winMain, winPar).length;
+});
+
 // ================================================================ חפיפות בין מאגרים
 section('overlaps', function () {
   const get = function (k) { return W[k] || new Set(); };
@@ -537,7 +727,9 @@ section('overlaps', function () {
     ['vocab(exp) / rimes words', 'vocabExp', 'rimeWords'],
     ['vocab(exp) / rimes foils', 'vocabExp', 'rimeFoils'],
     ['vocab(exp) / audioCheck', 'vocabExp', 'audioCheck'],
-    ['rimes words / decoding (words+foils)', 'rimeWords', 'decoding']
+    ['rimes words / decoding (words+foils)', 'rimeWords', 'decoding'],
+    ['vocab(exp) / practice', 'vocabExp', 'practice'],
+    ['vocab(test) / practice', 'vocabTest', 'practice']
   ];
   rules.forEach(function (r) {
     const x = inter(get(r[1]), get(r[2]));
@@ -554,7 +746,7 @@ section('overlaps', function () {
   });
   // misspell שהוא מילה אמיתית אחרת בתוכן
   const real = new Set();
-  ['vocabExp', 'vocabTest', 'pa', 'decoding', 'rimeWords', 'rimeFoils', 'listening', 'letterKeywords'].forEach(function (k) { get(k).forEach(function (w) { real.add(w); }); });
+  ['vocabExp', 'vocabTest', 'pa', 'decoding', 'rimeWords', 'rimeFoils', 'listening', 'letterKeywords', 'practice'].forEach(function (k) { get(k).forEach(function (w) { real.add(w); }); });
   inter(get('misspell'), real).forEach(function (w) { err('misspell "' + w + '" is a real word used elsewhere in the content'); });
   // מידע בלבד: חפיפות מותרות
   const info = [
@@ -573,6 +765,7 @@ section('global', function () {
   (D.decoding || []).forEach(function (x) { ids.push(x.id); });
   (D.listening || []).forEach(function (x) { ids.push(x.id); });
   if (D.hebrew) { (D.hebrew.read || []).forEach(function (x) { ids.push(x.id); }); (D.hebrew.first || []).forEach(function (x) { ids.push(x.id); }); }
+  (W.practiceIds || []).forEach(function (id) { ids.push(id); });
   dups(ids).forEach(function (d) { err('duplicate id across pools: ' + d); });
   const FORBIDDEN = /דיסלקציה|לקות|בעיה|הוכח/;
   let strings = 0;
@@ -580,7 +773,7 @@ section('global', function () {
     if (typeof v === 'string') { strings++; if (FORBIDDEN.test(v)) err('forbidden Hebrew word in ' + path + ': "' + v + '"'); }
     else if (isArr(v)) v.forEach(function (x, i) { walk(x, path + '[' + i + ']'); });
     else if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { walk(v[k], path + '.' + k); });
-  })({ letters: D.letters, vocab: D.vocab, rimes: D.rimes, pa: D.pa, decoding: D.decoding, hebrew: D.hebrew, listening: D.listening, audioCheck: D.audioCheck, questionnaires: D.questionnaires }, 'data');
+  })({ letters: D.letters, vocab: D.vocab, rimes: D.rimes, pa: D.pa, decoding: D.decoding, hebrew: D.hebrew, listening: D.listening, audioCheck: D.audioCheck, practice: D.practice, questionnaires: D.questionnaires }, 'data');
   return ids.length + ' ids unique, ' + strings + ' strings scanned for forbidden words, ' + allEmoji.size + ' distinct emoji';
 });
 

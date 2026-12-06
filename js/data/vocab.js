@@ -162,7 +162,16 @@
     ['snow',   '❄️', 'שלג',     1, true,  'nature',  'mid', ['snoe', 'sno']],
     ['bike',   '🚲', 'אופניים', 1, true,  'objects', 'mid', ['biek', 'bik']],
     ['water',  '💧', 'מים',     2, false, 'nature',  'mid', ['wotar', 'wawter']],
-    ['fire',   '🔥', 'אש',      1, false, 'nature',  'mid', ['fier', 'fyre']]
+    ['fire',   '🔥', 'אש',      1, false, 'nature',  'mid', ['fier', 'fyre']],
+    // 8 מילים נוספות (P2): מנוע הפריטים לוקח main = 12 הראשונות ו-parallel = 12 האחרונות, ולכן 24 מילים נותנות שני חלונות זרים.
+    ['sheep',  '🐑', 'כבשה',    1, true,  'animals', 'mid', ['shep', 'sheap']],
+    ['bread',  '🍞', 'לחם',     1, false, 'food',    'mid', ['bredd', 'braed']],
+    ['cloud',  '☁️', 'ענן',     1, false, 'nature',  'mid', ['clowd', 'cloude']],
+    ['candy',  '🍬', 'סוכרייה', 2, false, 'food',    'mid', ['kandy', 'candie']],
+    ['spoon',  '🥄', 'כף',      1, true,  'objects', 'mid', ['spune', 'spoone']],
+    ['castle', '🏰', 'טירה',    2, false, 'fantasy', 'mid', ['cassle', 'kastle']],
+    ['phone',  '📱', 'טלפון',   1, false, 'objects', 'mid', ['fone', 'phoan']],
+    ['ghost',  '👻', 'רוח רפאים', 1, false, 'fantasy', 'mid', ['gost', 'goast']]
   ];
 
   function expand(rows, set) {
@@ -175,6 +184,15 @@
   }
 
   LT.data.vocab = expand(EXP, 'exp').concat(expand(TEST, 'test'));
+
+  // פריטי תרגול ל-SPL-REC (P2; 04 §12 "פריטי תרגול"): באותו מבנה כמו מילות test, set:'practice', מחוץ לבריכת vocab (לא exp ולא test),
+  // כך שאינם בחלון main או parallel של המשימה. נאכף ב-check-content.js. מילים נפוצות מאוד, כתיב רגולרי, שני כתיבים שגויים שאינם מילים.
+  LT.data.practice = LT.data.practice || {};
+  LT.data.practice['SPL-REC'] = expand([
+    ['ant',   '🐜', 'נמלה', 1, true, 'animals', 'mid', ['annt', 'antt']],
+    ['crab',  '🦀', 'סרטן', 1, true, 'animals', 'mid', ['crabb', 'krab']],
+    ['tooth', '🦷', 'שן',   1, true, 'people',  'mid', ['tuth', 'toth']]
+  ], 'practice');
 
   // קבוצות מילות exp שהתמונה או המשמעות שלהן עלולות להתבלבל אצל ילד. מילים מאותה קבוצה לא ייכנסו לאותו סבב בניסוי V
   // (נאכף ב-P3; המבנה נבדק ב-tests/content/check-content.js). מילה מופיעה בקבוצה אחת לכל היותר.

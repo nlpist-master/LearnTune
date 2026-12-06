@@ -98,4 +98,30 @@
     first: first,
     digits: ['אפס', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע']
   };
+
+  // ---- פריטי תרגול (P2; 04 §12 "פריטי תרגול"): 3 לכל משימה, אותו מבנה, set:'practice', מזהים HR-Tnn / HF-Tnn ----
+  // אותם כללים כמו במאגר (החלפת אות אחת מטבלת הזוגות; צליל פותח; אימוג'י שלא מופיע בשום מקום אחר בתחנה). נאכף ב-check-content.js.
+  // אין מילים עבריות ממאגר הראשי/מקביל. foils בעברית הם מילים בדויות (נבדק ידנית; מומלצת סקירה של דובר עברית).
+  LT.data.practice = LT.data.practice || {};
+  LT.data.practice['HEB-READ'] = [
+    ['בלון',   '🎈', 'בלוו',   'בלזן'],
+    ['עוגייה', '🍪', 'צוגייה', 'עוגייח'],
+    ['כדורסל', '🏀', 'כרורסל', 'כדורםל']
+  ].map(function (r, i) {
+    return { id: 'HR-T' + pad(i + 1), w: r[0], emoji: r[1], foils: [r[2], r[3]], set: 'practice' };
+  });
+  // [target, targetHe, answer, answerHe, foil1, foil1He, foil2, foil2He]
+  LT.data.practice['HEB-FIRST'] = [
+    ['🍫', 'שוקולד', '🐂', 'שור',  '🎻', 'כינור', '🐫', 'גמל'],
+    ['🐒', 'קוף',    '🌈', 'קשת',  '🧸', 'דובי',  '👟', 'נעל'],
+    ['🍊', 'תפוז',   '💍', 'טבעת', '🎹', 'פסנתר', '🌻', 'חמנייה']
+  ].map(function (r, i) {
+    var opts = [{ e: r[4], he: r[5] }, { e: r[6], he: r[7] }];
+    opts.splice(i % 3, 0, { e: r[2], he: r[3] });
+    return {
+      id: 'HF-T' + pad(i + 1), target: r[0], targetHe: r[1],
+      options: opts.map(function (o) { return o.e; }), optionsHe: opts.map(function (o) { return o.he; }),
+      answer: r[2], set: 'practice'
+    };
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

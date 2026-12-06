@@ -136,7 +136,7 @@ async function runBrowser(name) {
 
     // מסך הילד שנפגע (מפה) נפתח ולא קורס
     await ev(`location.hash = ${J('#/child/' + idsA.st + '/map')}`);
-    await until('.notice');
+    await until('.map-page');
     check('H1-A2', 'מסך המפה של הילד עם תחנה null נפתח בלי קריסה', (await noCrash()) && (await text('#app')).includes('תחנה'));
     await ev(`location.hash = '#/'`);
     await until('.child-card');

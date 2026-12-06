@@ -77,4 +77,16 @@
   }
 
   LT.data.decoding = build(MAIN, 'main').concat(build(PARALLEL, 'parallel'));
+
+  // ---- פריטי תרגול (P2; 04 §12 "פריטי תרגול"): 3 לכל משימה, אותו מבנה, set:'practice'. ----
+  // DEC-WORD: מילות cvc פשוטות. DEC-SIGHT: מילות סף נפוצות עם מסיח של הקראה רגולרית שגויה. אף מילה (או foil) אינה במאגר הראשי/המקביל,
+  // ב-rimes או ב-vocab; נאכף ב-check-content.js. מזהים DEC-Tnn / SGT-Tnn.
+  function practice(rows, prefix, kind) {
+    return rows.map(function (r, i) {
+      return { id: prefix + '-T' + pad(i + 1), w: r[0], foils: [r[1], r[2]], kind: kind, set: 'practice' };
+    });
+  }
+  LT.data.practice = LT.data.practice || {};
+  LT.data.practice['DEC-WORD'] = practice([['nod', 'nun', 'nit'], ['fed', 'fad', 'fib'], ['yap', 'yum', 'yep']], 'DEC', 'cvc');
+  LT.data.practice['DEC-SIGHT'] = practice([['of', 'off', 'if'], ['are', 'arm', 'ape'], ['do', 'doe', 'does']], 'SGT', 'sight');
 })(typeof window !== 'undefined' ? window : globalThis);

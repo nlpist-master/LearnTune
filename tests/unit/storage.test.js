@@ -884,3 +884,50 @@ test('N1: גיבוי לפני החלפה שומר את הטקסט הגולמי �
   assert.equal(backup.unreadableRaw[bak(ckey(b.id))], rawBak);
   assert.equal(S.parseImport(JSON.stringify(backup)).ok, true);                    // והגיבוי עדיין ניתן לייבוא (השדה מתעלמים ממנו)
 });
+
+test('P2: session.partial.answers ו-flags "mem-mode:*" נשמרים כמות שהם אחרי save → load (וגם אחרי נירמול של קובץ שנערך ידנית)', () => {
+  const be = fresh();
+  const c = S.createChild(mk('חידוש'));
+  c.assessment.stations['5'].flags = ['mem-mode:visual', 'tech-issue'];
+  c.session = { kind: 'childQ', ref: 'start', step: 0, itemIndex: 2, seed: 12345, startedAt: 1, partial: { answers: { 'CQ-1': 4, 'CQ-2': 2 } } };
+  assert.deepEqual(S.saveChild(c), { ok: true });
+  const r = S.loadChild(c.id).child;
+  assert.deepEqual(r.session, c.session);
+  assert.deepEqual(r.assessment.stations['5'].flags, ['mem-mode:visual', 'tech-issue']);
+  mutateChild(be, c.id, (o) => { o.profile.grade = 'ה'; });          // הקובץ הגולמי נערך; הנירמול בטעינה לא מוחק את התוכן
+  const r2 = S.loadChild(c.id).child;
+  assert.deepEqual(r2.session.partial.answers, { 'CQ-1': 4, 'CQ-2': 2 });
+  assert.deepEqual(r2.assessment.stations['5'].flags, ['mem-mode:visual', 'tech-issue']);
+});
+
+test('P2 (ביקורת M1): session פגום → null (ה-UI בונה מחדש מהמשימות); session תקין נשמר; שדות משניים מתוקנים; בלי חריגה', () => {
+  const be = fresh();
+  const base = () => ({ kind: 'station', ref: '0', step: 0, itemIndex: 0, seed: 123, startedAt: 5 });
+  const bad = [
+    ['בלי step/itemIndex', { kind: 'station', ref: '0', seed: 1, startedAt: 1 }],
+    ['itemIndex שלילי', Object.assign(base(), { itemIndex: -1 })],
+    ['step שבר', Object.assign(base(), { step: 1.5 })],
+    ['step מחרוזת', Object.assign(base(), { step: '2' })],
+    ['itemIndex NaN (null ב-JSON)', Object.assign(base(), { itemIndex: null })],
+    ['seed חסר', (() => { const o = base(); delete o.seed; return o; })()],
+    ['kind לא מוכר', Object.assign(base(), { kind: 'weird' })],
+    ['ref לא מוכר לתחנה', Object.assign(base(), { ref: '9' })],
+    ['ref של childQ לא חוקי', { kind: 'childQ', ref: 'x', step: 0, itemIndex: 0, seed: 1 }],
+    ['מערך', [1, 2]], ['מחרוזת', 'x'], ['מספר', 7], ['אובייקט ריק', {}]
+  ];
+  const ids = bad.map(([nick]) => S.createChild(mk(nick)).id);
+  bad.forEach(([, sess], i) => mutateChild(be, ids[i], (o) => { o.session = sess; }));
+  ids.forEach((id, i) => assert.equal(S.loadChild(id).child.session, null, bad[i][0]));
+
+  const g = S.createChild(mk('תקין'));
+  mutateChild(be, g.id, (o) => { o.session = Object.assign(base(), { startedAt: 'x', partial: 'zzz' }); });
+  let r = S.loadChild(g.id).child.session;
+  assert.equal(r.startedAt, null);
+  assert.equal('partial' in r, false);
+  mutateChild(be, g.id, (o) => { o.session = { kind: 'childQ', ref: 'start', step: 0, itemIndex: 3, seed: 9, startedAt: null, partial: { answers: [1, 2] } }; });
+  r = S.loadChild(g.id).child.session;
+  assert.deepEqual(r.partial, { answers: {} });
+  assert.equal(r.itemIndex, 3);
+  mutateChild(be, g.id, (o) => { o.session = Object.assign(base(), { step: 2, itemIndex: 7 }); });
+  assert.deepEqual(S.loadChild(g.id).child.session, Object.assign(base(), { step: 2, itemIndex: 7 }));   // לא נחתך: חיתוך itemIndex לפי n הוא באחריות ה-UI
+});

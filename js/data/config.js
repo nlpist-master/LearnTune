@@ -18,13 +18,26 @@
     stopRule: { consecutiveErrors: 4, minItems: 4 },
 
     // ניחוש מהיר (01 §3): < 500 מ"ש, או אותו מיקום ב-80% מהפריטים; ביטחון תחום נמוך מעל 20% (01 §4)
-    rapid: { rtMs: 500, samePositionFrac: 0.8, domainLowFrac: 0.20 },
+    // samePositionMinItems (P2): מתחת למספר תשובות כזה לא מסמנים "אותו מיקום" (היוריסטיקה: 01 לא מגדיר מינימום)
+    rapid: { rtMs: 500, samePositionFrac: 0.8, domainLowFrac: 0.20, samePositionMinItems: 4 },
 
     // ביטחון תחום (01 §4): נמוך אם הושלמו < 75%; "גבוה יחסית" אם אותה רמה (±1) בסבב אימות
     domainConf: { minCompletedFrac: 0.75, verifyBandTolerance: 1 },
 
     // שער אותיות (01 §3, תחנה 1): LET-NAME + LET-SOUND מתחת ל-50% → מסלול יסודות
     letterGate: { maxFrac: 0.50 },
+
+    // מסלול יסודות (01 §3, תחנה 1; P2-7): תחנה 4 מתקצרת ל-8 פריטי DEC-WORD, בלי DEC-SIGHT ובלי SPL-REC (פרשנות, ראו הערת P2 ב-assessment.js)
+    foundations: { decWordItems: 8 },
+
+    // MEM-DIGIT (01 §3, תחנה 6): מתחילים ב-3 ספרות, 2 ניסיונות לכל אורך. כל השאר היוריסטיקה (01 לא מגדיר):
+    //   maxLen = האורך המרבי (נחתך למספר הספרות ב-digits, כי אין חזרות); practiceLen = אורך רצף התרגול.
+    //   digits = הספרות שמהן נבנים הרצפים: 1–9 בלי אפס (אפס נשמע ונראה דומה ל"או").
+    //   runLen = רצף של כל כך הרבה ספרות עוקבות עולות/יורדות (123, 987) נדחה. seqTries = כמה הגרלות לנסות לפני שמסתפקים ברצף הנוכחי.
+    mem: { startLen: 3, maxLen: 9, trialsPerLen: 2, practiceLen: 2, digits: [1, 2, 3, 4, 5, 6, 7, 8, 9], runLen: 3, seqTries: 50 },
+
+    // חוזקות/אתגרים יחסית לילד עצמו (01 §4): סטייה מממוצע התחומים שלו בנקודות אחוז, ומינימום תחומים להשוואה. היוריסטיקה
+    relative: { marginPct: 10, minDomains: 3 },
 
     practiceItems: 2,          // פריטי תרגול לפני כל משימה (01 §3)
     backupReminderDays: 7,     // תזכורת גיבוי (02 §1.1)
@@ -65,6 +78,15 @@
     },
 
     // חדר אימון (01 §7)
-    practice: { sessionMin: 5, leitnerDays: [0, 1, 3, 7, 14] }
+    practice: { sessionMin: 5, leitnerDays: [0, 1, 3, 7, 14] },
+
+    // פרמטרי תצוגה של ה-UI (P2). אינם ספי מחקר ואינם משפיעים על ניקוד
+    ui: {
+      encourageMs: 450,         // כמה זמן מוצג "תודה! ממשיכים" אחרי תשובה במדידה (ms)
+      childQEncourageMs: 350,   // הפסקה קצרה בין שאלות בשאלון הילד (ms)
+      visualMsPerDigit: 1000,   // כמה זמן מוצגת כל ספרה ברצף חזותי של MEM-DIGIT כשאין קול (ms)
+      parentTextMax: 600,       // אורך מרבי בתווים לשדה טקסט חופשי בשאלון הורה
+      urlRevokeMs: 10000        // כמה זמן אחרי הורדת קובץ ייצוא משחררים את כתובת ה-Blob (ms)
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

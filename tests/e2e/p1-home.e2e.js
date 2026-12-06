@@ -155,7 +155,7 @@ async function runBrowser(name) {
     check('P1-A2', 'כל ילד במפתח נפרד + :bak, ויש אינדקס + :bak', [k1, k1 + ':bak', k2, k2 + ':bak', 'learntune:index', 'learntune:index:bak'].every((k) => keysNow.includes(k)) && id1 !== id2, keysNow);
     const ch2 = JSON.parse(await ls(k2));
     check('P1-A2', 'פרופיל הילד נשמר (כיתה, אווטאר, מסלול מקוצר)', ch2.profile.grade === 'ה' && ch2.profile.avatar === '🦊' && ch2.profile.track === 'short' && ch2.assessment.stations['0'].status === 'available', ch2.profile);
-    check('P1-A2', 'הקישורים בכרטיס מובילים ל-map ול-parents/summary', (await ev(`Array.prototype.map.call(document.querySelectorAll('[data-child-id=${J(id1)}] a'), function(a){return a.getAttribute('href');}).join(' ')`)) === `#/child/${id1}/map #/child/${id1}/parents/summary`);
+    check('P1-A2', 'הקישורים בכרטיס מובילים ל-map, ל-parents/summary ול-parentq', (await ev(`Array.prototype.map.call(document.querySelectorAll('[data-child-id=${J(id1)}] a'), function(a){return a.getAttribute('href');}).join(' ')`)) === `#/child/${id1}/map #/child/${id1}/parents/summary #/child/${id1}/parentq`);
     await b.screenshot(path.join(OUT, `p1-${name}-home.png`));
 
     const before = { k1: await ls(k1), k1b: await ls(k1 + ':bak'), k2: await ls(k2), k2b: await ls(k2 + ':bak') };
@@ -166,8 +166,8 @@ async function runBrowser(name) {
 
     // ניווט מכרטיס למסך ביניים של המפה ולדוח הורים
     await click(`[data-child-id=${J(id1)}] [data-action=continue]`);
-    await until('.notice');
-    check('X-route', '"להמשיך" פותח את מסך המפה (מסך ביניים) עם שם הילד', (await ev('location.hash')) === `#/child/${id1}/map` && (await text('#app')).includes('נועה'));
+    await until('.map-page');
+    check('X-route', '"להמשיך" פותח את מסך המפה עם שם הילד', (await ev('location.hash')) === `#/child/${id1}/map` && (await text('#app')).includes('נועה'));
     await goHash(`#/child/${id1}/parents/summary`);
     check('X-route', '#/child/:id/parents/:tab פותח מסך ביניים של אזור ההורים', (await text('#app')).includes('אזור ההורים') && (await text('#app')).includes('סיכום'));
     await goHash('#/nonexistent/route');

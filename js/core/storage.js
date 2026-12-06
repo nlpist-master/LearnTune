@@ -111,6 +111,22 @@
     return out;
   }
 
+  // session (04 §2.4): מצביע המשך. מבנה פגום (kind/ref לא מוכרים, step/itemIndex שאינם שלמים ≥0, seed חסר) → null, וה-UI בונה מחדש
+  // מהמצב השמור של המשימות. שדות משניים (startedAt, partial) מתוקנים במקום. תוכן תקין נשמר כמות שהוא (למשל partial.answers).
+  function normalizeSession(s) {
+    if (!isObj(s)) return null;
+    var okRef = (s.kind === 'station' && typeof s.ref === 'string' && /^[0-6]$/.test(s.ref)) ||
+                (s.kind === 'childQ' && (s.ref === 'start' || s.ref === 'end'));
+    function isIdx(v) { return isNum(v) && v >= 0 && Math.floor(v) === v; }
+    if (!okRef || !isIdx(s.step) || !isIdx(s.itemIndex) || !isNum(s.seed)) return null;
+    if (s.startedAt !== null && !isNum(s.startedAt)) s.startedAt = null;
+    if (has(s, 'partial')) {
+      if (!isObj(s.partial)) delete s.partial;
+      else if (!isObj(s.partial.answers)) s.partial.answers = {};
+    }
+    return s;
+  }
+
   // ילד: מתקן מבנה (בלי להוסיף שדות לילד תקין). דורש profile שהוא אובייקט (isChild).
   function normalizeChild(c, id) {
     var p = c.profile, i, s, e, k;
@@ -165,7 +181,7 @@
     dropNonObjects(c.practice.leitner);
     c.practice.sessions = objArray(c.practice.sessions);
     c.practice.responses = objArray(c.practice.responses);
-    if (c.session !== null && !isObj(c.session)) c.session = null;
+    c.session = normalizeSession(c.session);
     c.log = objArray(c.log);
     return c;
   }

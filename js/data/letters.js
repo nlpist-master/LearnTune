@@ -64,4 +64,17 @@
       nameSoundDiffers: r[5]
     };
   });
+
+  // ---- פריטי תרגול (P2; 04 §12 "פריטי תרגול") ----
+  // LT.data.practice[taskId] = [ערכי אותיות במבנה LT.data.letters]. 26 האותיות כולן משמשות את חצאי main/parallel של מנוע הפריטים
+  // (חלוקה קבועה לפי hash של 'learntune:letter-halves'; בבדיקה ב-2026-12-06: main = a d f g h i k o r t x y z, parallel = b c e j l m n p q s u v w).
+  // לכן אין אות פנויה: החפיפה מתועדת כמגבלה. שלוש אותיות התרגול (o, t, z) נבחרו מהחצי main (לא מהמקביל, כדי שסבב האימות לא ייחשף מראש),
+  // והן אותן שלוש בשלוש המשימות כדי לצמצם את מספר האותיות שנחשפות עם משוב. במפגש main הן עשויות לחזור גם בפריטי המדידה
+  // (LET-CASE: 8 מתוך 13, אפשר להחריג אותן; LET-NAME ו-LET-SOUND: 12 מתוך 12-13, אי אפשר). ב-LET-SOUND אין x כי הוא מדולג.
+  LT.data.practice = LT.data.practice || {};
+  ['LET-NAME', 'LET-CASE', 'LET-SOUND'].forEach(function (task) {
+    LT.data.practice[task] = ['o', 't', 'z'].map(function (l) {
+      return LT.data.letters.filter(function (x) { return x.l === l; })[0];
+    });
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

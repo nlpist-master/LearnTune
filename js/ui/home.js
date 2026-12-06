@@ -170,6 +170,7 @@
     card.appendChild(h('div', { class: 'btn-row' }, [
       c.button({ textHe: T.continue, kind: 'primary', big: true, href: '#/child/' + id + '/map', action: 'continue', ariaLabel: c.fmt(T.ariaContinue, { name: entry.nickname }) }),
       c.button({ textHe: T.parentReport, href: '#/child/' + id + '/parents/summary', action: 'report', ariaLabel: c.fmt(T.ariaReport, { name: entry.nickname }) }),
+      c.button({ textHe: res.child.parentQ ? T.parentQDone : T.parentQ, href: '#/child/' + id + '/parentq', action: 'parent-q', ariaLabel: c.fmt(T.ariaParentQ, { name: entry.nickname }) }),
       del
     ]));
     return card;

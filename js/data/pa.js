@@ -111,4 +111,23 @@
   });
 
   LT.data.pa = items;
+
+  // ---- פריטי תרגול (P2; 04 §12 "פריטי תרגול"): 3 לכל משימה, באותו מבנה כמו הפריטים הראשיים, set:'practice' ----
+  // לא מופיעים במאגר הראשי או המקביל (אף מילה: מטרה, תשובה או מסיח); נאכף ב-check-content.js. מזהים PAx-Tnn.
+  //   first : [target, answer, foil1, foil2]   rhyme : [target, answer, foil1, foil2]   del : [target, removeHe, answer, foil1, foil2]
+  var PRACTICE = {
+    first: [['bell', 'bean', 'lemon', 'jelly'], ['coat', 'camp', 'fern', 'grass'], ['roof', 'road', 'hair', 'wolf']],
+    rhyme: [['pool', 'tool', 'dream', 'lime'], ['bank', 'tank', 'gas', 'soap'], ['seal', 'meal', 'sofa', 'hose']],
+    del:   [['start', 'ס', 'tart', 'part', 'art'], ['scare', 'ס', 'care', 'scar', 'core'], ['plate', 'פ', 'late', 'pale', 'lace']]
+  };
+  LT.data.practice = LT.data.practice || {};
+  LT.data.practice['PA-FIRST'] = PRACTICE.first.map(function (r, i) {
+    return { id: 'PAF-T' + pad(i + 1), type: 'first', target: r[0], options: place(r[1], [r[2], r[3]], i), answer: r[1], set: 'practice' };
+  });
+  LT.data.practice['PA-RHYME'] = PRACTICE.rhyme.map(function (r, i) {
+    return { id: 'PAR-T' + pad(i + 1), type: 'rhyme', target: r[0], options: place(r[1], [r[2], r[3]], i + 1), answer: r[1], set: 'practice' };
+  });
+  LT.data.practice['PA-DEL'] = PRACTICE.del.map(function (r, i) {
+    return { id: 'PAD-T' + pad(i + 1), type: 'del', target: r[0], removeHe: r[1], options: place(r[2], [r[3], r[4]], i + 2), answer: r[2], set: 'practice' };
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

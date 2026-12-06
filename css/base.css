@@ -119,7 +119,7 @@ p { margin: 0 0 .75rem; }
 /* ---------- טפסים ---------- */
 .field, .field-group { margin: 0 0 1rem; padding: 0; border: 0; }
 .field label, legend { display: block; font-weight: 600; margin-bottom: .3rem; padding: 0; }
-input[type="text"], select {
+input[type="text"], input[type="number"], textarea, select {
   width: 100%; min-height: var(--tap);
   padding: .5rem .75rem;
   font: inherit; color: var(--text);
@@ -128,6 +128,8 @@ input[type="text"], select {
   border-radius: var(--radius-sm);
 }
 select { max-width: 24rem; }
+textarea { min-height: 5.5rem; resize: vertical; line-height: 1.5; }
+input[type="number"] { max-width: 10rem; }
 
 .opt { display: flex; gap: .65rem; align-items: flex-start; padding: .4rem .25rem; min-height: var(--tap); cursor: pointer; }
 .opt input { width: 1.4rem; height: 1.4rem; margin: .25rem 0 0; flex: none; accent-color: var(--primary); }
@@ -217,6 +219,167 @@ a, button, input, select, textarea, summary, [tabindex] { -webkit-tap-highlight-
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+/* ---------- אזור הילד: מפה, הרצה, שאלונים (02 §1.2). כפתורים ≥56px, בלי טיימר גלוי ובלי ניקוד מספרי ---------- */
+:root {
+  --kid-ink: #2b1f5c;          /* טקסט כהה על רקעים בהירים: ~13:1 */
+  --kid-card: #ffffff;
+  --kid-line: #b9aef0;         /* קישוט בלבד */
+  --kid-accent: #5b3fa8;       /* גבול/הדגשה (≥3:1 על לבן) */
+  --kid-soft: #efeaff;
+  --kid-chosen: #e3dcff;
+  --kid-good: #e3f6e8;
+  --kid-good-line: #1f7a3d;
+}
+body:has(.page.kid) { background: #f6f3ff; }
+.kid .btn { border-radius: 16px; }
+
+.nobi { display: inline-block; width: 7rem; height: 7.6rem; flex: none; }
+.nobi svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.nobi .nobi-mouth-o, .nobi .nobi-sparkles { display: none; }
+.nobi-think .nobi-mouth-smile { display: none; }
+.nobi-think .nobi-mouth-o { display: inline; }
+.nobi-cheer .nobi-sparkles { display: inline; animation: nobi-twinkle 1.4s ease-in-out infinite; }
+.nobi-wave .nobi-arm-r, .nobi-cheer .nobi-arm-r, .nobi-cheer .nobi-arm-l { transform-box: fill-box; transform-origin: 50% 90%; animation: nobi-wave 1.3s ease-in-out infinite; }
+@keyframes nobi-wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-25deg); } }
+@keyframes nobi-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* ----- מפת המסע ----- */
+.map-header { display: flex; align-items: center; gap: .85rem; margin-bottom: .5rem; }
+.map-header h1 { margin: 0; color: var(--kid-ink); }
+.nobi-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.nobi-bubble {
+  position: relative; flex: 1 1 14rem; margin: 0; padding: .8rem 1.1rem;
+  font-size: 1.2rem; color: var(--kid-ink); background: var(--kid-card);
+  border: 3px solid var(--kid-line); border-radius: 20px;
+}
+.map-progress { margin-bottom: 1.2rem; }
+.map-progress-text { margin-bottom: .35rem; font-weight: 600; color: var(--kid-ink); }
+.station-path { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.station-li { margin: 0; }
+@media (min-width: 40rem) { .station-li:nth-child(even) { margin-inline-start: 3rem; } }
+.station {
+  display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 5rem; padding: .8rem 1.1rem;
+  font: inherit; text-align: start; color: var(--kid-ink);
+  background: var(--kid-card); border: 3px solid var(--kid-line); border-radius: 22px;
+}
+button.station { cursor: pointer; border-color: var(--kid-accent); }
+button.station:hover { background: var(--kid-soft); }
+.station-badge {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 3.6rem; height: 3.6rem; font-size: 2rem; font-family: var(--font-emoji);
+  background: var(--kid-soft); border-radius: 50%;
+}
+.station-body { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.station-name { font-size: 1.2rem; font-weight: 700; }
+.station-blurb { font-size: .98rem; }
+.station-status { font-size: .95rem; font-weight: 600; color: var(--muted); }
+.station-go { flex: none; padding: .55rem 1.1rem; font-weight: 700; color: var(--on-primary); background: var(--primary); border-radius: 14px; }
+.station.is-next { box-shadow: 0 0 0 4px var(--kid-chosen); animation: station-pulse 1.8s ease-in-out infinite; }
+@keyframes station-pulse { 0%, 100% { box-shadow: 0 0 0 4px var(--kid-chosen); } 50% { box-shadow: 0 0 0 9px var(--kid-chosen); } }
+.station-done { background: #fff9e0; border-color: #e0a800; }
+.station-done .station-status { color: #5c4300; }
+.station-locked { background: #e9ecf2; border-color: #c4cad6; color: #3f4857; }
+.station-locked .station-badge { background: #d6dbe5; }
+.star { flex: none; font-size: 2.2rem; line-height: 1; font-family: var(--font-emoji); }
+.parent-link { margin-top: 1.5rem; text-align: center; }
+
+/* ----- הרצה: שורה עליונה, התקדמות, כרטיס ----- */
+.run { max-width: 46rem; margin: 0 auto; }
+.run-top { display: flex; align-items: center; gap: .8rem; margin-bottom: .8rem; }
+.run-title { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; color: var(--kid-ink); }
+.run-station { font-weight: 700; }
+.run-task { font-size: .95rem; color: var(--muted); }
+.run-progress { display: flex; align-items: center; gap: .8rem; margin-bottom: .8rem; }
+.run-progress .progress { flex: 1 1 auto; }
+.run-progress-text { margin: 0; font-weight: 600; white-space: nowrap; color: var(--kid-ink); }
+.tag { display: inline-block; padding: .15rem .8rem; font-size: .95rem; font-weight: 700; border-radius: 999px; }
+.tag-practice { color: var(--info-text); background: var(--info-bg); }
+.run-card, .run-page > .run-card {
+  padding: 1.25rem 1.1rem 1.5rem; color: var(--kid-ink);
+  background: var(--kid-card); border: 3px solid var(--kid-line); border-radius: 24px;
+}
+.run-card h1, .run-card h2 { color: var(--kid-ink); }
+.run-hero { display: flex; align-items: flex-end; justify-content: center; gap: .6rem; margin-bottom: .6rem; }
+.big-star { font-size: 3.2rem; line-height: 1; font-family: var(--font-emoji); }
+.intro-row, .prompt-row { display: flex; align-items: center; gap: .8rem; }
+.intro-row p, .prompt-row p { margin: 0; }
+.intro-text { font-size: 1.15rem; flex: 1 1 auto; }
+.run-card h2, .run-card h1 { text-align: center; }
+.run-card .btn-row { justify-content: center; margin-top: 1.1rem; }
+.help-list { margin: .5rem 0 .8rem; padding-inline-start: 1.4rem; }
+
+.prompt { margin-bottom: 1rem; }
+.prompt-he { flex: 1 1 auto; font-size: 1.3rem; font-weight: 700; line-height: 1.45; }
+.prompt-he:focus { outline: none; }
+.stim-row { display: flex; align-items: center; justify-content: center; gap: .9rem; margin-top: .8rem; }
+.stim { text-align: center; line-height: 1.1; font-weight: 700; }
+.stim-emoji { font-size: 5rem; font-family: var(--font-emoji); }
+.stim-word { font-size: 3.2rem; letter-spacing: .03em; }
+.stim-letter { font-size: 5rem; }
+.stim-hebrew { font-size: 3.2rem; }
+.stim-digits { font-size: 3.4rem; letter-spacing: .12em; }
+
+/* ----- אפשרויות תשובה ----- */
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .8rem; margin: 1rem 0; }
+.options-n3, .options-n4 { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 34rem) { .options-n3 { grid-template-columns: repeat(3, 1fr); } .options-n4 { grid-template-columns: repeat(4, 1fr); } }
+.opt-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+  min-height: 5.2rem; padding: .6rem .5rem; font: inherit; font-size: 1.9rem; font-weight: 700; line-height: 1.15;
+  color: var(--kid-ink); background: var(--kid-card);
+  border: 3px solid var(--kid-accent); border-radius: 18px; cursor: pointer;
+}
+.opt-btn:hover:not([disabled]) { background: var(--kid-soft); }
+.opt-btn[disabled] { cursor: default; }
+.opt-emoji { font-size: 3rem; font-family: var(--font-emoji); line-height: 1.1; }
+.opt-word, .opt-letter { font-size: 2.2rem; }
+.opt-hebrew { font-size: 2rem; }
+.opt-btn.is-chosen, .audio-card.is-chosen { background: var(--kid-chosen); border-color: var(--kid-accent); box-shadow: 0 0 0 3px var(--kid-accent); }
+.opt-btn.is-answer, .audio-card.is-answer { background: var(--kid-good); border-color: var(--kid-good-line); box-shadow: 0 0 0 3px var(--kid-good-line); }
+.opt-btn.is-answer::after, .audio-card.is-answer::after { content: '✓'; color: var(--kid-good-line); font-size: 1.3rem; }
+.dk-row { display: flex; justify-content: center; margin: .5rem 0 0; }
+.dk-btn { min-width: 10rem; }
+.feedback { min-height: 1.6rem; margin: .9rem 0 0; text-align: center; font-size: 1.1rem; font-weight: 600; color: var(--kid-ink); }
+.fb-good { color: var(--kid-good-line); }
+.fb-soft { color: var(--info-text); }
+.lock-hint { min-height: 1.5rem; margin: .8rem 0 0; text-align: center; color: var(--muted); font-weight: 600; }
+
+/* ----- pick-audio ----- */
+.options-audio { display: grid; grid-template-columns: 1fr; gap: .7rem; }
+.audio-card { padding: .6rem .8rem; background: var(--kid-card); border: 3px solid var(--kid-line); border-radius: 18px; }
+.audio-card-row { display: flex; align-items: center; gap: .7rem; }
+.audio-card .play-btn { min-width: 5rem; font-size: 1.4rem; }
+.audio-card .choose-btn { flex: 1 1 auto; }
+.audio-num { display: inline-flex; align-items: center; justify-content: center; min-width: 3rem; font-size: 1.6rem; font-weight: 700; }
+.audio-label { font-size: 1.6rem; font-weight: 700; }
+.heard-mark { min-width: 1.6rem; font-size: 1.1rem; font-weight: 700; color: var(--kid-accent); text-align: center; }
+.audio-card.is-heard { background: var(--kid-soft); }       /* ניטרלי (לא ירוק ולא ✓): "הושמע" אינו משוב על נכונות */
+
+/* ----- הקלדה, לוח מספרים ----- */
+.type-row { display: flex; gap: .8rem; align-items: center; justify-content: center; flex-wrap: wrap; margin: 1rem 0; }
+.type-input { max-width: 16rem; font-size: 1.6rem; text-align: center; }
+.digit-slots { display: flex; justify-content: center; gap: .5rem; margin: 1rem 0; }
+.digit-slot {
+  display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3.8rem;
+  font-size: 2rem; font-weight: 700; color: var(--kid-ink);
+  background: var(--kid-card); border: 3px solid var(--kid-line); border-radius: 12px;
+}
+.digit-slot.is-filled { border-color: var(--kid-accent); background: var(--kid-soft); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; max-width: 22rem; margin: 0 auto; }
+.key-btn { min-height: 3.8rem; font-size: 1.6rem; }
+.key-wide { font-size: 1.05rem; }
+.answer-reveal { margin: .8rem 0 0; text-align: center; font-size: 1.6rem; font-weight: 700; color: var(--kid-good-line); }
+
+/* ----- פרצופים (שאלון ילד) ----- */
+.faces { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin: 1rem 0; }
+.opt-face { flex: 1 1 5.5rem; max-width: 8rem; min-height: 7.5rem; font-size: 1rem; }
+.opt-face .opt-emoji { font-size: 3rem; }
+.opt-face-label { font-size: 1rem; font-weight: 600; }
+
+/* ----- שאלון הורה ----- */
+.q-form .q-item { padding: 1rem 1.1rem; margin-bottom: .9rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.num-row { display: flex; align-items: center; gap: .6rem; }
+
 /* ---------- רספונסיבי (375–1280) ---------- */
 @media (max-width: 30rem) {
   h1 { font-size: 1.6rem; }
@@ -224,12 +387,17 @@ a, button, input, select, textarea, summary, [tabindex] { -webkit-tap-highlight-
   .btn-row .btn, .section-head .btn { flex: 1 1 100%; }
   .backup-banner .btn, .index-rebuilt .btn { flex: 1 1 100%; }
   .modal { padding: 1rem; }
+  .run-card { padding: 1rem .8rem 1.2rem; }
+  .stim-emoji, .stim-letter { font-size: 4rem; }
+  .stim-word, .stim-hebrew { font-size: 2.6rem; }
+  .run-progress { flex-wrap: wrap; }
+  .audio-card .play-btn { min-width: 4.2rem; }
 }
 
 /* ---------- הדפסה ---------- */
 @media print {
   body { background: #fff; color: #000; font-size: 12pt; }
-  .btn, .btn-row, .debug-panel, .modal-overlay, .home-links, .back-bar, input[type="file"], .backup-banner, .index-rebuilt { display: none !important; }
+  .nobi, .run-top, .btn, .btn-row, .debug-panel, .modal-overlay, .home-links, .back-bar, input[type="file"], .backup-banner, .index-rebuilt { display: none !important; }
   .page { max-width: none; padding: 0; }
   .card { border: 1px solid #999; break-inside: avoid; }
   a { color: #000; text-decoration: none; }
